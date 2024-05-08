@@ -1,0 +1,22 @@
+name: MPGP
+main: org.jarda.mpgp.MPGP
+version: '${project.version}'
+api-version: '1.20'
+commands:
+  mpgp:
+    description: Base command fo MPGP
+    usage: |
+      /mpgp list - List all LootTables
+      /mpgp list [LootTable] - List all items in a LootTable
+      /mpgp pos1 - Set position 1
+      /mpgp pos2 - Set position 2
+      /mpgp create - Create region
+      /mpgp edit setrefilltime/setrefill/setloottable - Edit region
+      /mpgp delete - Delete region
+      /mpgp refill - Refill region
+    permissions:
+      - mpgp.admin
+permissions:
+  mpgp.admin:
+    description: Allows the user to use admin commands within MPGP.
+    default: op

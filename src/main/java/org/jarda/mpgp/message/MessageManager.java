@@ -1,0 +1,118 @@
+package org.jarda.mpgp.message;
+
+import org.bukkit.command.CommandSender;
+
+import net.kyori.adventure.text.minimessage.MiniMessage;
+
+public class MessageManager {
+    public static void lootTableListHead(CommandSender sender) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>LootTables:"));
+    }
+    public static void lootTableList(CommandSender sender, String lootTableMessage) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize(" <dark_green>" + lootTableMessage));
+    }
+    public static void noPermissions(CommandSender sender) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<red>You do not have permissions to use this command!"));
+    }
+    public static void lootTableItemsListHead(CommandSender sender, String args) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>Items in LootTable: <Dark_Green>" + args));
+    }
+    public static void lootTableItemsList(CommandSender sender, String itemsMessage) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize(" <yellow>" + itemsMessage));
+    }
+    public static void noWorldFound(CommandSender sender, String args) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<red>World named " + args + "not found"));
+    }
+    public static void pos1Msg(CommandSender sender, int x, int y, int z, String worldName) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>First position set to X: <yellow>" + x + "<green> Y: <yellow>" + y + "<green> Z: <yellow>" + z + "<green> in world: <yellow>" + worldName));
+    }
+    public static void pos2Msg(CommandSender sender, int x, int y, int z, String worldName) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>Second position set to X: <yellow>" + x + "<green> Y: <yellow>" + y + "<green> Z: <yellow>" + z + "<green> in world: <yellow>" + worldName));
+    }
+    public static void wrongWorld(CommandSender sender, String worldName) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<red>World <light_purple>" + worldName + "<red> not found"));
+    }
+    public static void wrongCoords(CommandSender sender) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<red>Invalid coordinates"));
+    }
+    public static void wrongUsage(CommandSender sender) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<red>Incorrect usage, please use <light_purple>/mpgp pos1/pos2<red> for players or <light_purple>/mpgp pos1/pos2 <x> <y> <z> <world><red> for console"));
+    }
+    public static void blocksInRegion(CommandSender sender, int totalBlocks, int totalSandBlocks, int totalGravelBlocks) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>Total blocks in region: <yellow>" + totalBlocks + " <green>(Sand: <yellow>" + totalSandBlocks + "<green>, Gravel: <yellow>" + totalGravelBlocks + "<green>)"));
+    }
+    public static void differentWorlds(CommandSender sender) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<red>Positions must be in the same world"));
+    }
+    public static void nullLoc(CommandSender sender) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<red>You must set bot positions, use <light_purple>/mpgp pos1<red> and <light_purple>/mpgp pos2"));
+    }
+    public static void savedRegion(CommandSender sender, String regionName) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>Region <yellow>" + regionName + "<green> has been saved"));
+    }
+    public static void removedRegion(CommandSender sender, String regionName) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>Region <yellow>" + regionName + "<green> has been removed"));
+    }
+    public static void regionDoesNotExist(CommandSender sender, String regionName) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<red>Region <light_purple>" + regionName + "<red> does not exist"));
+    }
+    public static void regionNameListHead(CommandSender sender) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>Created regions:"));
+    }
+    public static void regionNameList(CommandSender sender, String regionsMessage) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize(" <yellow>" + regionsMessage));
+    }
+    public static void setRegionRefillTime(CommandSender sender, String regionName, int refillTime) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>Refill time for region <yellow>" + regionName + "<green> set to <yellow>" + refillTime + " <green>minutes"));
+    }
+    public static void wrongNum(CommandSender sender) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<red>Invalid number format"));
+    }
+    public static void setRegionRefillPercent(CommandSender sender, String regionName, int refillPercent) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>Refill percent for region <yellow>" + regionName + "<green> set to <yellow>" + refillPercent + "%"));
+    }
+    public static void tagsList(CommandSender sender, String tagsMessage) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>LootTable tags:"));
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize(" <dark_green>" + tagsMessage));
+    }
+    public static void setRegionLootTable(CommandSender sender, String regionName, String lootTable) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>LootTable for region <yellow>" + regionName + "<green> set to <yellow>" + lootTable));
+    }
+    public static void wrongSetLootTable(CommandSender sender, String lootTable) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<red>LootTable <light_purple>" + lootTable + "<red> is not exist"));
+    }
+    public static void refillRegionStart(CommandSender sender, String regionName) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<Green>Region <yellow>" + regionName + "<green> has started refilling"));
+    }
+    public static void refillRegionEnd(CommandSender sender, String regionName) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<Green>Region <yellow>" + regionName + "<green> has been successfully refilled"));
+    }
+}
