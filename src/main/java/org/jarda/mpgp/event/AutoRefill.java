@@ -17,7 +17,6 @@ public class AutoRefill {
         ConfigurationSection regions = mpgpDATA.getConfigurationSection("Regions");
         ConfigurationSection spawning = mpgpDATA.getConfigurationSection("Spawning");
         if (regions == null) return;
-        if (spawning == null) return;
         for (String key : regions.getKeys(false)) {
             ConfigurationSection regionName = regions.getConfigurationSection(key);
             int refillTime = regionName.getInt("RefillTime") * 20 * 60;
@@ -28,6 +27,7 @@ public class AutoRefill {
                 }
             }.runTaskTimerAsynchronously(ConfigManager.getPlugin(), 0, refillTime);
         }
+        if (spawning == null) return;
         for (String key : spawning.getKeys(false)) {
             ConfigurationSection spawningName = spawning.getConfigurationSection(key);
             int respawnTime = spawningName.getInt("RespawnTime") * 20 * 60;
