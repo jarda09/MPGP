@@ -61,9 +61,11 @@ public class MessageManager {
         sender.sendMessage(MiniMessage.miniMessage()
             .deserialize("<red>You must set bot positions, use <light_purple>/mpgp pos1<red> and <light_purple>/mpgp pos2"));
     }
-    public static void savedRegion(CommandSender sender, String regionName) {
+    public static void savedRegion(CommandSender sender, String regionName, String defaultLootTable, int defaultRefillPercent, int defaultRefillTime) {
         sender.sendMessage(MiniMessage.miniMessage()
             .deserialize("<green>Region <yellow>" + regionName + "<green> has been saved"));
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>With loot table tag: <yellow>" + defaultLootTable + "<green>, refill time: <yellow>" + defaultRefillTime + "<green>, refill percent: <yellow>" + defaultRefillPercent));
     }
     public static void removedRegion(CommandSender sender, String regionName) {
         sender.sendMessage(MiniMessage.miniMessage()
@@ -114,5 +116,37 @@ public class MessageManager {
     public static void refillRegionEnd(CommandSender sender, String regionName) {
         sender.sendMessage(MiniMessage.miniMessage()
             .deserialize("<Green>Region <yellow>" + regionName + "<green> has been successfully refilled"));
+    }
+    public static void spawningRemoved(CommandSender sender, String spawnName) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>Spawn area <yellow>" + spawnName + "<green> has been removed"));
+    }
+	public static void spawningDoesNotExist(CommandSender sender, String spawnName) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<red>Spawn area <light_purple>" + spawnName + "<red> does not exist"));
+	}
+    public static void nullLoc1(CommandSender sender) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<red>You must set position 1, use <light_purple>/mpgp pos1<red> (+ coords)"));
+    }
+    public static void savedSpawning(CommandSender sender, String spawningName, String entityType, int defaultSpawnTime, int defaultSpawnRadius, int defaultSpawnAmount, int defaultSpawnRadiusAmount) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>Spawn area <yellow>" + spawningName + "<green> has been saved"));
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>With entity: <yellow>" + entityType + "<green>, respawn time: <yellow>" + defaultSpawnTime + "<green>, checking radius: <yellow>" + defaultSpawnRadius + "<green>, spawn amount: <yellow>" + defaultSpawnAmount + "<green>, radius amount: <yellow>" + defaultSpawnRadiusAmount));
+    }
+    public static void wrongEntity(CommandSender sender, String entity) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<red>Entity <light_purple>" + entity + "<red> does not exist"));
+    }
+	public static void spawningNameList(CommandSender sender, String spawningMessage) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>Created spawning points:"));
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize(" <yellow>" + spawningMessage));
+	}
+    public static void entitiesSpawned(CommandSender sender, int num, String entity) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize("<green>Spawned <yellow>" + num + "× " + entity));
     }
 }

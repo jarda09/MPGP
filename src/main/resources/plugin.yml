@@ -6,14 +6,11 @@ commands:
   mpgp:
     description: Base command fo MPGP
     usage: |
-      /mpgp list - List all LootTables
-      /mpgp list [LootTable] - List all items in a LootTable
-      /mpgp pos1 - Set position 1
-      /mpgp pos2 - Set position 2
-      /mpgp create - Create region
-      /mpgp edit setrefilltime/setrefill/setloottable - Edit region
-      /mpgp delete - Delete region
-      /mpgp refill - Refill region
+      /mpgp list ([LootTable]) - List all data
+      /mpgp pos1/pos2 - Set position 1 / position 2
+      /mpgp create/delete/refill - Create/delete/refill region
+      /mpgp edit refilltime/refill/loottable - Edit region
+      /mpgp spawning create/delete - Create/delete regular spawning
     permissions:
       - mpgp.admin
 permissions:

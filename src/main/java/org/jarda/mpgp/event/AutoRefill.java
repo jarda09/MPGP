@@ -15,7 +15,9 @@ public class AutoRefill {
         if (!dataFile.exists()) return;
         FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
         ConfigurationSection regions = mpgpDATA.getConfigurationSection("Regions");
+        ConfigurationSection spawning = mpgpDATA.getConfigurationSection("Spawning");
         if (regions == null) return;
+        if (spawning == null) return;
         for (String key : regions.getKeys(false)) {
             ConfigurationSection regionName = regions.getConfigurationSection(key);
             int refillTime = regionName.getInt("RefillTime") * 20 * 60;
@@ -25,6 +27,16 @@ public class AutoRefill {
                     ArchRegion.refillAsync(Bukkit.getConsoleSender(), regionName.getName());
                 }
             }.runTaskTimerAsynchronously(ConfigManager.getPlugin(), 0, refillTime);
+        }
+        for (String key : spawning.getKeys(false)) {
+            ConfigurationSection spawningName = spawning.getConfigurationSection(key);
+            int respawnTime = spawningName.getInt("RespawnTime") * 20 * 60;
+            new BukkitRunnable() {
+                @Override
+                public void run() {
+                    EntitySpawning.spawningAsyc(Bukkit.getConsoleSender(), spawningName.getName());
+                }
+            }.runTaskTimerAsynchronously(ConfigManager.getPlugin(), 0, respawnTime);
         }
     }
 }

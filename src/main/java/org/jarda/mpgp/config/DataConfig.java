@@ -10,16 +10,17 @@ import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.jarda.mpgp.event.RegionPositions;
 import org.jarda.mpgp.message.MessageManager;
 import org.jarda.mpgp.util.LootTableUtil;
-import org.jarda.mpgp.util.RegionListUtil;
+import org.jarda.mpgp.util.MpgpDATAListUtil;
 
 public class DataConfig {
-    public static RegionListUtil regionListUtil;
+    public static MpgpDATAListUtil mpgpDATAListUtil;
     static {
-        regionListUtil = new RegionListUtil();
+        mpgpDATAListUtil = new MpgpDATAListUtil();
     }
 
     public static void registrationRegions(CommandSender sender, String args) {
@@ -65,7 +66,7 @@ public class DataConfig {
 
         try {
             mpgpDATA.save(dataFile);
-            MessageManager.savedRegion(sender, regionName);
+            MessageManager.savedRegion(sender, regionName, defaultLootTable, defaultRefillPercent, defaultRefillTime);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -75,10 +76,7 @@ public class DataConfig {
     public static void removeRegion(CommandSender sender, String args) {
         String regionName = args;
         File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists()) {
-            return;
-        }
-
+        if (!dataFile.exists()) return;
         FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
         if (mpgpDATA.contains("Regions." + regionName)) {
             mpgpDATA.set("Regions." + regionName, null);
@@ -175,7 +173,7 @@ public class DataConfig {
     }
 
     public static void getRegions(CommandSender sender) {
-        List<String> regionNames = regionListUtil.getRegionNames();
+        List<String> regionNames = mpgpDATAListUtil.getRegionNames();
         StringBuilder regionsMessage = new StringBuilder("- ");
         String joinRegionNames = String.join(", ", regionNames);
         regionsMessage.append(joinRegionNames);
@@ -184,7 +182,81 @@ public class DataConfig {
         MessageManager.regionNameList(sender, regionsMessage.toString());
     }
 
-    public static RegionListUtil getRegionListUtil() {
-        return regionListUtil;
+    public static MpgpDATAListUtil getMpgpDATAListUtil() {
+        return mpgpDATAListUtil;
+    }
+
+    public static void registrationSpawning(CommandSender sender, String name, String entity) {
+        UUID uuid = sender instanceof Player ? ((Player) sender).getUniqueId() : UUID.fromString("00000000-0000-0000-0000-000000000000");
+        Location loc1 = RegionPositions.getPosition1(uuid);
+        String spawningName = name.trim();
+        if (loc1 == null) {
+            MessageManager.nullLoc1(sender);
+            return;
+        }
+        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
+        if (!dataFile.exists()) {
+            try {
+                dataFile.createNewFile();
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        EntityType entityType;
+        try {
+            entityType = EntityType.valueOf(entity);
+        } catch (IllegalArgumentException e) {
+            MessageManager.wrongEntity(sender, entity);
+            return;
+        }
+        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
+        int defaultSpawnTime = ConfigManager.getDefaultSpawnTime();
+        int defaultSpawnRadius = ConfigManager.getDefaultSpawnRadius();
+        int defaultSpawnAmount = ConfigManager.getDefaultSpawnAmount();
+        int defaultSpawnRadiusAmount = ConfigManager.getDefaultSpawnRadiusAmount();
+
+        String basePath = "Spawning." + spawningName + ".";
+        mpgpDATA.set(basePath + "Entity", entityType.name());
+        mpgpDATA.set(basePath + "Center." + "x", loc1.getBlockX());
+        mpgpDATA.set(basePath + "Center." + "y", loc1.getBlockY());
+        mpgpDATA.set(basePath + "Center." + "z", loc1.getBlockZ());
+        mpgpDATA.set(basePath + "World", loc1.getWorld().getName());
+        mpgpDATA.set(basePath + "RespawnTime", defaultSpawnTime);
+        mpgpDATA.set(basePath + "Radius", defaultSpawnRadius);
+        mpgpDATA.set(basePath + "SpawnAmount", defaultSpawnAmount);
+        mpgpDATA.set(basePath + "RadiusAmount", defaultSpawnRadiusAmount);
+
+        try {
+            mpgpDATA.save(dataFile);
+            MessageManager.savedSpawning(sender, spawningName, entityType.name().toString(), defaultSpawnTime, defaultSpawnRadius, defaultSpawnAmount, defaultSpawnRadiusAmount);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public static void spawnDelete(CommandSender sender, String spawnName) {
+        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
+        if (!dataFile.exists()) return;
+        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
+        if (mpgpDATA.contains("Spawning." + spawnName)) {
+            mpgpDATA.set("Spawning." + spawnName, null);
+            try {
+                mpgpDATA.save(dataFile);
+                MessageManager.spawningRemoved(sender, spawnName);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        } else {
+            MessageManager.spawningDoesNotExist(sender, spawnName);
+        }
+    }
+
+    public static void getSpawning(CommandSender sender) {
+        List<String> spawningNames = mpgpDATAListUtil.getSpawningNames();
+        StringBuilder spawningMessage = new StringBuilder("- ");
+        String joinSpawningNames = String.join(", ", spawningNames);
+        spawningMessage.append(joinSpawningNames);
+
+        MessageManager.spawningNameList(sender, spawningMessage.toString());
     }
 }

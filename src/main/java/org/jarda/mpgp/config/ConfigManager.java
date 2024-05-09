@@ -79,6 +79,22 @@ public class ConfigManager {
         return (String) getRegionDefaults().get("LootTable");
     }
 
+    public static Map<String, Object> getSpawningDefaults() {
+        return config.getConfigurationSection("Spawning_Defaults").getValues(false);
+    }
+    public static Integer getDefaultSpawnTime() {
+        return (Integer) getSpawningDefaults().get("RespawnTime");
+    }
+    public static Integer getDefaultSpawnRadius() {
+        return (Integer) getSpawningDefaults().get("Radius");
+    }
+    public static Integer getDefaultSpawnAmount() {
+        return (Integer) getSpawningDefaults().get("SpawnAmount");
+    }
+    public static Integer getDefaultSpawnRadiusAmount() {
+        return (Integer) getSpawningDefaults().get("RadiusAmount");
+    }
+
     public static FileConfiguration getConfig() {
         return plugin.getConfig();
     }

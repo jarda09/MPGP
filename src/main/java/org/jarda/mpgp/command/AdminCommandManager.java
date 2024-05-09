@@ -12,6 +12,7 @@ import org.bukkit.util.StringUtil;
 import org.jarda.mpgp.config.ConfigManager;
 import org.jarda.mpgp.config.DataConfig;
 import org.jarda.mpgp.event.ArchRegion;
+import org.jarda.mpgp.event.EntitySpawning;
 import org.jarda.mpgp.event.RegionPositions;
 import org.jarda.mpgp.message.MessageManager;
 import org.jarda.mpgp.util.LootTableUtil;
@@ -25,6 +26,24 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
         if (args.length >= 1) {
             if (sender.hasPermission("mpgp.admin")) {
                 switch (args[0].toLowerCase()) {
+                    case "spawning":
+                        switch (args[1].toLowerCase()) {
+                            case "create":
+                                if (args.length != 4) return false;
+                                DataConfig.registrationSpawning(sender, args[2], args[3].toUpperCase());
+                                break;
+                            case "delete":
+                                if (args.length != 3) return false;
+                                DataConfig.spawnDelete(sender, args[2]);
+                                break;
+                            case "spawn":
+                                if (args.length != 3) return false;
+                                EntitySpawning.spawningAsyc(sender, args[2]);
+                                break;
+                            default:
+                                break;
+                        }
+                        break;
                     case "pos1":
                         RegionPositions.setPositions(sender, args, true);
                         break;
@@ -42,13 +61,13 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                     case "edit":
                         if (args.length != 4) return false;
                         switch (args[2].toLowerCase()) {
-                            case "setrefilltime":
+                            case "refilltime":
                                 DataConfig.setRefillTime(sender, args[1], args[3]);
                                 break;
-                            case "setrefill%":
+                            case "refill%":
                                 DataConfig.setRefillPercent(sender, args[1], args[3]);
                                 break;
-                            case "setloottable":
+                            case "loottable":
                                 DataConfig.setLootTable(sender, args[1], args[3]);
                                 break;
                             default:
@@ -68,13 +87,14 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                                 ConfigManager.getLootTables(sender);
                                 ConfigManager.getTagsList(sender);
                                 DataConfig.getRegions(sender);
+                                DataConfig.getSpawning(sender);
                                 break;
                             case 2:
                                 ConfigManager.getLootTablesItems(sender, args[1]);
                                 break;
                             default:
                                 break;
-                        } 
+                        }
                         break;
                     default:
                         return false;
@@ -102,6 +122,7 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                     completions.add("reload");
                     completions.add("list");
                     completions.add("refill");
+                    completions.add("spawning");
                     break;
                 case 2:
                     switch (args[0].toLowerCase()) {
@@ -113,25 +134,30 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                             StringUtil.copyPartialMatches(args[1], completions, new ArrayList<>());
                             break;
                         case "edit":
-                            List<String> regionNames = DataConfig.getRegionListUtil().getRegionNames();
+                            List<String> regionNames = DataConfig.getMpgpDATAListUtil().getRegionNames();
                             for (String regionName : regionNames) {
                                 completions.add(regionName);
                             }
                             StringUtil.copyPartialMatches(args[1], completions, new ArrayList<>());
                             break;
                         case "delete":
-                            regionNames = DataConfig.getRegionListUtil().getRegionNames();
+                            regionNames = DataConfig.getMpgpDATAListUtil().getRegionNames();
                             for (String regionName : regionNames) {
                                 completions.add(regionName);
                             }
                             StringUtil.copyPartialMatches(args[1], completions, new ArrayList<>());
                             break;
                         case "refill":
-                            regionNames = DataConfig.getRegionListUtil().getRegionNames();
+                            regionNames = DataConfig.getMpgpDATAListUtil().getRegionNames();
                             for (String regionName : regionNames) {
                                 completions.add(regionName);
                             }
                             StringUtil.copyPartialMatches(args[1], completions, new ArrayList<>());
+                            break;
+                        case "spawning":
+                            completions.add("create");
+                            completions.add("delete");
+                            completions.add("spawn");
                             break;
                         default:
                             break;
@@ -140,16 +166,34 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                 case 3:
                     switch (args[0].toLowerCase()) {
                         case "edit":
-                            completions.add("setrefilltime");
-                            completions.add("setrefill%");
-                            completions.add("setloottable");
+                            completions.add("refilltime");
+                            completions.add("refill%");
+                            completions.add("loottable");
+                            break;
+                        case "spawning":
+                            switch (args[1].toLowerCase()) {
+                                case "delete":
+                                    List<String> spawningNames = DataConfig.getMpgpDATAListUtil().getSpawningNames();
+                                    for (String spawningName : spawningNames) {
+                                        completions.add(spawningName);
+                                    }
+                                    break;
+                                case "spawn":
+                                    spawningNames = DataConfig.getMpgpDATAListUtil().getSpawningNames();
+                                    for (String spawningName : spawningNames) {
+                                        completions.add(spawningName);
+                                    }
+                                    break;
+                                default:
+                                    break;
+                            }
                             break;
                         default:
                             break;
                     }
                 case 4:
                     switch (args[2].toLowerCase()) {
-                        case "setloottable":/*
+                        case "loottable":/*
                             List<String> lootTableNames = LootTableUtil.getLootTableNames();
                             for (String lootTableName : lootTableNames) {
                                 completions.add(lootTableName);

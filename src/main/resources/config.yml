@@ -111,3 +111,9 @@ Region_Defaults:
   RefillTime: 60
   Refill%: 50
   LootTable: ALL
+
+Spawning_Defaults:
+  RespawnTime: 60
+  Radius: 50 # Radius around center (pos1)
+  SpawnAmount: 1 # How many entity will it spawn
+  RadiusAmount: 1 # Max entity of same type in radius
