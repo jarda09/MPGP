@@ -166,14 +166,8 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                         case "spawning":
                             switch (args[1].toLowerCase()) {
                                 case "delete":
-                                    List<String> spawningNames = DataConfig.getMpgpDATAListUtil().getSpawningNames();
-                                    for (String spawningName : spawningNames) {
-                                        completions.add(spawningName);
-                                    }
-                                    StringUtil.copyPartialMatches(args[2], completions, new ArrayList<>());
-                                    break;
                                 case "spawn":
-                                    spawningNames = DataConfig.getMpgpDATAListUtil().getSpawningNames();
+                                    List<String> spawningNames = DataConfig.getMpgpDATAListUtil().getSpawningNames();
                                     for (String spawningName : spawningNames) {
                                         completions.add(spawningName);
                                     }
