@@ -59,7 +59,7 @@ public class ConfigManager {
         try {
             mpgpDATA.save(dataFile);
             ConfigManager.getPlugin().reloadConfig();
-            sender.sendMessage("MPGP reloaded");
+            MessageManager.reload(sender);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

@@ -40,7 +40,6 @@ public class EntitySpawning {
             String worldName = mpgpDATA.getString(basePath + "World");
             World world = Bukkit.getWorld(worldName);
             int radius = mpgpDATA.getInt(basePath + "Radius");
-            //int respawnTime = mpgpDATA.getInt(basePath + "RespawnTime");
             int spawnAmount = mpgpDATA.getInt(basePath + "SpawnAmount");
             int radiusAmount = mpgpDATA.getInt(basePath + "RadiusAmount");
 
