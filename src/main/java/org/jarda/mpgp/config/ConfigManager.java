@@ -9,6 +9,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jarda.mpgp.event.AutoRefill;
 import org.jarda.mpgp.message.MessageManager;
 import org.jarda.mpgp.util.LootTableUtil;
 
@@ -59,6 +60,7 @@ public class ConfigManager {
         try {
             mpgpDATA.save(dataFile);
             ConfigManager.getPlugin().reloadConfig();
+            AutoRefill.timing();
             MessageManager.reload(sender);
         } catch (IOException e) {
             throw new RuntimeException(e);
