@@ -41,37 +41,42 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                                 EntitySpawning.spawningAsyc(sender, args[2]);
                                 break;
                             default:
-                                break;
+                                return false;
                         }
                         break;
                     case "region":
-                        case "create":
-                            if (args.length != 3) return false;
-                            DataConfig.registrationRegions(sender, args[2]);
-                            break;
-                        case "refill":
-                            if (args.length != 3) return false;
-                            ArchRegion.refillAsync(sender, args[2]);
-                            break;
-                        case "edit":
-                            if (args.length != 5) return false;
-                            switch (args[3].toLowerCase()) {
-                                case "refilltime":
-                                    DataConfig.setRefillTime(sender, args[2], args[4]);
-                                    break;
-                                case "refill%":
-                                    DataConfig.setRefillPercent(sender, args[2], args[4]);
-                                    break;
-                                case "loottable":
-                                    DataConfig.setLootTable(sender, args[2], args[4]);
-                                    break;
-                                case "delete":
-                                    if (args.length != 3) return false;
-                                    DataConfig.removeRegion(sender, args[2]);
-                                    break;
-                                default:
-                                    break;
-                            }
+                        switch (args[1].toLowerCase()) {
+                            case "create":
+                                if (args.length != 3) return false;
+                                DataConfig.registrationRegions(sender, args[2]);
+                                break;
+                            case "delete":
+                                if (args.length != 3) return false;
+                                DataConfig.removeRegion(sender, args[2]);
+                                break;
+                            case "refill":
+                                if (args.length != 3) return false;
+                                ArchRegion.refillAsync(sender, args[2]);
+                                break;
+                            case "edit":
+                                if (args.length != 5) return false;
+                                switch (args[3].toLowerCase()) {
+                                    case "refilltime":
+                                        DataConfig.setRefillTime(sender, args[2], args[4]);
+                                        break;
+                                    case "refill%":
+                                        DataConfig.setRefillPercent(sender, args[2], args[4]);
+                                        break;
+                                    case "loottable":
+                                        DataConfig.setLootTable(sender, args[2], args[4]);
+                                        break;
+                                    default:
+                                        return false;
+                                }
+                                break;
+                            default:
+                                return false;
+                        }
                         break;
                     case "pos1":
                         RegionPositions.setPositions(sender, args, true);
