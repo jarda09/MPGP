@@ -123,7 +123,7 @@ public class MessageManager {
     }
 	public static void spawningDoesNotExist(CommandSender sender, String spawnName) {
         sender.sendMessage(MiniMessage.miniMessage()
-            .deserialize(MessageManager.prefix() + "<red>Spawn area <light_purple>" + spawnName + "<red> does not exist"));
+            .deserialize(MessageManager.prefix() + "<red>Spawnig point <light_purple>" + spawnName + "<red> does not exist"));
 	}
     public static void nullLoc1(CommandSender sender) {
         sender.sendMessage(MiniMessage.miniMessage()
@@ -152,5 +152,25 @@ public class MessageManager {
     public static void reload(CommandSender sender) {
         sender.sendMessage(MiniMessage.miniMessage()
             .deserialize("<green>MPGP reloaded"));
+    }
+    public static void setSpawningEntity(CommandSender sender, String spawnName, String entity){
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize(MessageManager.prefix() + "<green>Entity in spawning point <yellow>" + spawnName + " <green>set to <yellow>" + entity));
+    }
+    public static void setSpawningRespawnTime(CommandSender sender, String spawnName, int respawnTime) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize(MessageManager.prefix() + "<green>Respawn time for spawning point <yellow>" + spawnName + " <green>set to <yellow>" + respawnTime + "<green> minutes"));
+    }
+    public static void setSpawningRadius(CommandSender sender, String spawnName, int radius) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize(MessageManager.prefix() + "<green>Radius for spawning point <yellow>" + spawnName + " <green>set to <yellow>" + radius + "<green> blocks"));
+    }
+    public static void setSpawningSpawnAmount(CommandSender sender, String spawnName, int amount) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize(MessageManager.prefix() + "<green>Spawn amount for spawning point <yellow>" + spawnName + " <green>set to <yellow>" + amount));
+    }
+    public static void setSpawningRadiusAmount(CommandSender sender, String spawnName, int amount) {
+        sender.sendMessage(MiniMessage.miniMessage()
+            .deserialize(MessageManager.prefix() + "<green>Radius amount for spawning point <yellow>" + spawnName + " <green>set to <yellow>" + amount));
     }
 }

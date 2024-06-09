@@ -251,6 +251,126 @@ public class DataConfig {
         }
     }
 
+    public static void setSpawningEntity(CommandSender sender, String spawnName, String entity) {
+        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
+        if (!dataFile.exists()) return;
+        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
+        EntityType entityType;
+        try {
+            entityType = EntityType.valueOf(entity);
+        } catch (IllegalArgumentException e) {
+            MessageManager.wrongEntity(sender, entity);
+            return;
+        }
+        if (mpgpDATA.contains("Spawning." + spawnName)) {
+            mpgpDATA.set("Spawning." + spawnName + "." + "Entity", entityType.name());
+            try {
+                mpgpDATA.save(dataFile);
+                MessageManager.setSpawningEntity(sender, spawnName, entityType.name());
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        } else {
+            MessageManager.spawningDoesNotExist(sender, spawnName);
+        }
+    }
+
+    public static void setSpawningRespawnTime(CommandSender sender, String spawnName, String time) {
+        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
+        if (!dataFile.exists()) return;
+        int respawnTime;
+        try {
+            respawnTime = Integer.parseInt(time);
+        } catch (NumberFormatException e) {
+            MessageManager.wrongNum(sender);
+            return;
+        }
+        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
+        if (mpgpDATA.contains("Spawning." + spawnName)) {
+            mpgpDATA.set("Spawning." + spawnName + "." + "RespawnTime", respawnTime);
+            try {
+                mpgpDATA.save(dataFile);
+                MessageManager.setSpawningRespawnTime(sender, spawnName, respawnTime);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        } else {
+            MessageManager.spawningDoesNotExist(sender, spawnName);
+        }
+    }
+
+    public static void setSpawningRadius(CommandSender sender, String spawnName, String rad) {
+        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
+        if (!dataFile.exists()) return;
+        int radius;
+        try {
+            radius = Integer.parseInt(rad);
+        } catch (NumberFormatException e) {
+            MessageManager.wrongNum(sender);
+            return;
+        }
+        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
+        if (mpgpDATA.contains("Spawning." + spawnName)) {
+            mpgpDATA.set("Spawning." + spawnName + "." + "Radius", radius);
+            try {
+                mpgpDATA.save(dataFile);
+                MessageManager.setSpawningRadius(sender, spawnName, radius);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        } else {
+            MessageManager.spawningDoesNotExist(sender, spawnName);
+        }
+    }
+
+    public static void setSpawningSpawnAmount(CommandSender sender, String spawnName, String am) {
+        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
+        if (!dataFile.exists()) return;
+        int amount;
+        try {
+            amount = Integer.parseInt(am);
+        } catch (NumberFormatException e) {
+            MessageManager.wrongNum(sender);
+            return;
+        }
+        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
+        if (mpgpDATA.contains("Spawning." + spawnName)) {
+            mpgpDATA.set("Spawning." + spawnName + "." + "SpawnAmount", amount);
+            try {
+                mpgpDATA.save(dataFile);
+                MessageManager.setSpawningSpawnAmount(sender, spawnName, amount);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        } else {
+            MessageManager.spawningDoesNotExist(sender, spawnName);
+        }
+    }
+
+    public static void setSpawningRadiusAmount(CommandSender sender, String spawnName, String am) {
+        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
+        if (!dataFile.exists()) return;
+        int amount;
+        try {
+            amount = Integer.parseInt(am);
+        } catch (NumberFormatException e) {
+            MessageManager.wrongNum(sender);
+            return;
+        }
+        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
+        if (mpgpDATA.contains("Spawning." + spawnName)) {
+            mpgpDATA.set("Spawning." + spawnName + "." + "RadiusAmount", amount);
+            try {
+                mpgpDATA.save(dataFile);
+                MessageManager.setSpawningRadiusAmount(sender, spawnName, amount);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        } else {
+            MessageManager.spawningDoesNotExist(sender, spawnName);
+        }
+    }
+
     public static void getSpawning(CommandSender sender) {
         List<String> spawningNames = mpgpDATAListUtil.getSpawningNames();
         StringBuilder spawningMessage = new StringBuilder("- ");

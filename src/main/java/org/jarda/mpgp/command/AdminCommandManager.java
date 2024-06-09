@@ -40,6 +40,28 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                                 if (args.length != 3) return false;
                                 EntitySpawning.spawningAsyc(sender, args[2]);
                                 break;
+                            case "edit":
+                                if (args.length != 5) return false;
+                                switch (args[3].toLowerCase()) {
+                                    case "entity":
+                                        DataConfig.setSpawningEntity(sender, args[2], args[4].toUpperCase());
+                                        break;
+                                    case "respawntime":
+                                        DataConfig.setSpawningRespawnTime(sender, args[2], args[4]);
+                                        break;
+                                    case "radius":
+                                        DataConfig.setSpawningRadius(sender, args[2], args[4]);
+                                        break;
+                                    case "spawnamount":
+                                        DataConfig.setSpawningSpawnAmount(sender, args[2], args[4]);
+                                        break;
+                                    case "radiusamount":
+                                        DataConfig.setSpawningRadiusAmount(sender, args[2], args[4]);
+                                        break;
+                                    default:
+                                        return false;
+                                }
+                                break;
                             default:
                                 return false;
                         }
@@ -146,6 +168,7 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                             completions.add("create");
                             completions.add("delete");
                             completions.add("spawn");
+                            completions.add("edit");
                             break;
                         default:
                             break;
@@ -170,6 +193,7 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                             break;
                         case "spawning":
                             switch (args[1].toLowerCase()) {
+                                case "edit":
                                 case "delete":
                                 case "spawn":
                                     List<String> spawningNames = DataConfig.getMpgpDATAListUtil().getSpawningNames();
@@ -191,9 +215,23 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                         case "region":
                             switch (args[1].toLowerCase()) {
                                 case "edit":
-                                    completions.add("refilltime");
+                                    completions.add("refillTime");
                                     completions.add("refill%");
-                                    completions.add("loottable");
+                                    completions.add("lootTable");
+                                    StringUtil.copyPartialMatches(args[3], completions, new ArrayList<>());
+                                    break;
+                                default:
+                                    break;
+                            }
+                            break;
+                        case "spawning":
+                            switch (args[1].toLowerCase()) {
+                                case "edit":
+                                    completions.add("entity");
+                                    completions.add("respawnTime");
+                                    completions.add("radius");
+                                    completions.add("spawnAmount");
+                                    completions.add("radiusAmount");
                                     StringUtil.copyPartialMatches(args[3], completions, new ArrayList<>());
                                     break;
                                 default:
