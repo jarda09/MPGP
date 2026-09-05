@@ -1,94 +1,164 @@
-# Items: weight:item-effect(max, min)
+ConfigVersion: 2
 Archaeology:
   trail_ruins_rare:
     Items:
-      - burn_pottery_sherd
-      - danger_pottery_sherd
-      - friend_pottery_sherd
-      - heart_pottery_sherd
-      - heartbreak_pottery_sherd
-      - howl_pottery_sherd
-      - sheaf_pottery_sherd
-      - wayfinder_armor_trim_smithing_template
-      - raiser_armor_trim_smithing_template
-      - shaper_armor_trim_smithing_template
-      - host_armor_trim_smithing_template
-      - music_disc_relic
+##      - material: netherite_pickaxe
+##        weight: 1
+##        amount: 1
+##        name: "<gradient:#8B7355:#D4AF37><bold>Krumpáč Zapomenutého</bold></gradient>"
+##        lore:
+##          - "<gray><italic>Nalezen v hlubinách pouštní hrobky.</italic></gray>"
+##          - ""
+##          - "<dark_gray>Věk: <white>2400 let</white></dark_gray>"
+##          - "<dark_gray>Stav: <red>opotřebovaný</red></dark_gray>"
+##        enchantments:
+##          efficiency: 5
+##          unbreaking: 3
+##          fortune: 2
+##          mending: 1
+##        durability: 0.35
+##        unbreakable: false
+##        custom_model_data: 1042
+##        flags:
+##          - HIDE_ATTRIBUTES
+##          - HIDE_UNBREAKABLE
+##          - HIDE_ENCHANTS
+      - material: burn_pottery_sherd
+      - material: danger_pottery_sherd
+      - material: friend_pottery_sherd
+      - material: heart_pottery_sherd
+      - material: heartbreak_pottery_sherd
+      - material: howl_pottery_sherd
+      - material: sheaf_pottery_sherd
+      - material: wayfinder_armor_trim_smithing_template
+      - material: raiser_armor_trim_smithing_template
+      - material: shaper_armor_trim_smithing_template
+      - material: host_armor_trim_smithing_template
+      - material: music_disc_relic
   trail_ruins_common:
     Items:
-      - 2:yellow_dye
-      - 2:blue_dye
-      - 2:light_blue_dye
-      - 2:white_dye
-      - 2:orange_dye
-      - 2:red_candle
-      - 2:green_candle
-      - 2:purple_candle
-      - 2:brown_candle
-      - magenta_stained_glass_pane
-      - pink_stained_glass_pane
-      - blue_stained_glass_pane
-      - light_blue_stained_glass_pane
-      - red_stained_glass_pane
-      - yellow_stained_glass_pane
-      - purple_stained_glass_pane
-      - spruce_hanging_sign
-      - oak_hanging_sign
-      - gold_nugget
-      - coal
-      - wheat_seeds
-      - beetroot_seeds
-      - dead_bush
-      - flower_pot
-      - string
-      - lead
+      - material: emerald
+        weight: 2
+      - material: wheat
+        weight: 2
+      - material: wooden_hoe
+        weight: 2
+      - material: clay
+        weight: 2
+      - material: brick
+        weight: 2
+      - material: yellow_dye
+        weight: 2
+      - material: blue_dye
+        weight: 2
+      - material: light_blue_dye
+        weight: 2
+      - material: white_dye
+        weight: 2
+      - material: orange_dye
+        weight: 2
+      - material: red_candle
+        weight: 2
+      - material: green_candle
+        weight: 2
+      - material: purple_candle
+        weight: 2
+      - material: brown_candle
+        weight: 2
+      - material: magenta_stained_glass_pane
+      - material: pink_stained_glass_pane
+      - material: blue_stained_glass_pane
+      - material: light_blue_stained_glass_pane
+      - material: red_stained_glass_pane
+      - material: yellow_stained_glass_pane
+      - material: purple_stained_glass_pane
+      - material: spruce_hanging_sign
+      - material: oak_hanging_sign
+      - material: gold_nugget
+      - material: coal
+      - material: wheat_seeds
+      - material: beetroot_seeds
+      - material: dead_bush
+      - material: flower_pot
+      - material: string
+      - material: lead
   desert_pyramid:
     Items:
-      - archer_pottery_sherd
-      - miner_pottery_sherd
-      - prize_pottery_sherd
-      - skull_pottery_sherd
-      - diamond
-      - tnt
-      - gunpowder
-      - emerald
+      - material: archer_pottery_sherd
+      - material: miner_pottery_sherd
+      - material: prize_pottery_sherd
+      - material: skull_pottery_sherd
+      - material: diamond
+      - material: tnt
+      - material: gunpowder
+      - material: emerald
   desert_well:
     Items:
-      - 2:arms_up_pottery_sherd
-      - 2:brewer_pottery_sherd
-      - brick
-      - emerald
-      - stick
-      - suspicious_stew-night_vision(10, 7)
-      - suspicious_stew-jump_boost(10, 7)
-      - suspicious_stew-weakness(8, 6)
-      - suspicious_stew-blindness(7, 5)
-      - suspicious_stew-poison(20, 10)
-      - suspicious_stew-saturation(10, 7)
+      - material: arms_up_pottery_sherd
+        weight: 2
+      - material: brewer_pottery_sherd
+        weight: 2
+      - material: brick
+      - material: emerald
+      - material: stick
+      - material: suspicious_stew
+        effects:
+          - type: night_vision
+            duration: [7, 10]
+      - material: suspicious_stew
+        effects:
+          - type: jump_boost
+            duration: [7, 10]
+      - material: suspicious_stew
+        effects:
+          - type: weakness
+            duration: [6, 8]
+      - material: suspicious_stew
+        effects:
+          - type: blindness
+            duration: [5, 7]
+      - material: suspicious_stew
+        effects:
+          - type: poison
+            duration: [10, 20]
+      - material: suspicious_stew
+        effects:
+          - type: saturation
+            duration: [7, 10]
   ocean_ruin_warm:
     Items:
-      - angler_pottery_sherd
-      - shelter_pottery_sherd
-      - snort_pottery_sherd
-      - sniffer_egg
-      - iron_axe
-      - 2:emerald
-      - 2:wheat
-      - 2:wooden_hoe
-      - 2:coal
-      - 2:gold_nugget
+      - material: angler_pottery_sherd
+      - material: shelter_pottery_sherd
+      - material: snort_pottery_sherd
+      - material: sniffer_egg
+      - material: iron_axe
+      - material: emerald
+        weight: 2
+      - material: wheat
+        weight: 2
+      - material: wooden_hoe
+        weight: 2
+      - material: coal
+        weight: 2
+      - material: gold_nugget
+        weight: 2
   ocean_ruin_cold:
     Items:
-      - blade_pottery_sherd
-      - explorer_pottery_sherd
-      - mourner_pottery_sherd
-      - plenty_pottery_sherd
-      - iron_axe
-      - 2:emerald
-      - 2:wheat
-      - 2:wooden_hoe
-      - 2:coal
-      - 2:gold_nugget
+      - material: blade_pottery_sherd
+      - material: explorer_pottery_sherd
+      - material: mourner_pottery_sherd
+      - material: plenty_pottery_sherd
+      - material: iron_axe
+      - material: emerald
+        weight: 2
+      - material: wheat
+        weight: 2
+      - material: wooden_hoe
+        weight: 2
+      - material: coal
+        weight: 2
+      - material: gold_nugget
+        weight: 2
 
 Tags:
   ALL:
