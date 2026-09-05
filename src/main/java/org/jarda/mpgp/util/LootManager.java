@@ -81,8 +81,9 @@ public class LootManager {
                     .getRegistry(RegistryKey.MOB_EFFECT)
                     .get(key);
 
-            ConfigManager.getPlugin().getLogger().info(
-                    "Stew effect=" + effectType + " key=" + key + " duration=" + durationTime + "t");
+            // ConfigManager.getPlugin().getLogger().info(
+            // "Stew effect=" + effectType + " key=" + key + " duration=" + durationTime +
+            // "t");
             /*
              * PotionEffectType type = switch (effectType.toLowerCase()) {
              * case "night_vision" -> PotionEffectType.NIGHT_VISION;
