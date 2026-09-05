@@ -1,7 +1,7 @@
 package org.jarda.mpgp.event;
 
 import java.io.File;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -17,14 +17,15 @@ import org.jarda.mpgp.message.MessageManager;
 import org.jarda.mpgp.util.LootManager;
 
 public class ArchRegion {
-    
-    public static void refillAsync (CommandSender sender, String regionName) {
+
+    public static void refillAsync(CommandSender sender, String regionName) {
         new BukkitRunnable() {
             @Override
             public void run() {
                 File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-                if (!dataFile.exists()) return;
-            
+                if (!dataFile.exists())
+                    return;
+
                 FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
                 refill(sender, regionName, mpgpDATA);
             }
@@ -58,6 +59,7 @@ public class ArchRegion {
                 int x = minX;
                 int y = minY;
                 int z = minZ;
+
                 @Override
                 public void run() {
                     for (int i = 0; i < 1000; i++) {
@@ -66,10 +68,10 @@ public class ArchRegion {
                             cancel();
                             return;
                         }
-    
+
                         Block block = world.getBlockAt(x, y, z);
                         processBlock(block, refillPercent, lootTable);
-                        
+
                         x++;
                         if (x > maxX) {
                             x = minX;
@@ -89,16 +91,21 @@ public class ArchRegion {
     }
 
     private static void processBlock(Block block, int refillPercent, String lootTable) {
-        switch (block.getType()) {
-            case SUSPICIOUS_SAND:
-                block.setType(Material.SAND);
-                break;
-            case SUSPICIOUS_GRAVEL:
-                block.setType(Material.GRAVEL);
-                break;
-            default:
-                break;
+        Material current = block.getType();
+
+        if (current != Material.SAND && current != Material.GRAVEL
+                && current != Material.SUSPICIOUS_SAND && current != Material.SUSPICIOUS_GRAVEL)
+            return;
+
+        switch (current) {
+            case SUSPICIOUS_SAND -> block.setType(Material.SAND);
+            case SUSPICIOUS_GRAVEL -> block.setType(Material.GRAVEL);
+            default -> {
+            }
         }
+
+        if (ThreadLocalRandom.current().nextInt(100) >= refillPercent)
+            return;
 
         new BukkitRunnable() {
             @Override
@@ -107,29 +114,27 @@ public class ArchRegion {
                     new BukkitRunnable() {
                         @Override
                         public void run() {
-                            int refillChance = new Random().nextInt(100);
-                            if (refillChance <= refillPercent) {
-                                switch (block.getType()) {
-                                    case SAND:
-                                        block.setType(Material.SUSPICIOUS_SAND);
-                                        if (block.getState() instanceof BrushableBlock) {
-                                            BrushableBlock brushableBlock = (BrushableBlock) block.getState();
-                                            brushableBlock.setItem(item);
-                                            brushableBlock.update();
-                                        }
-                                        break;
-                                    case GRAVEL:
-                                        block.setType(Material.SUSPICIOUS_GRAVEL);
-                                        if (block.getState() instanceof BrushableBlock) {
-                                            BrushableBlock brushableBlock = (BrushableBlock) block.getState();
-                                            brushableBlock.setItem(item);
-                                            brushableBlock.update();
-                                        }
-                                        break;
-                                    default:
-                                        break;
-                                }
+                            switch (block.getType()) {
+                                case SAND:
+                                    block.setType(Material.SUSPICIOUS_SAND);
+                                    if (block.getState() instanceof BrushableBlock) {
+                                        BrushableBlock brushableBlock = (BrushableBlock) block.getState();
+                                        brushableBlock.setItem(item);
+                                        brushableBlock.update();
+                                    }
+                                    break;
+                                case GRAVEL:
+                                    block.setType(Material.SUSPICIOUS_GRAVEL);
+                                    if (block.getState() instanceof BrushableBlock) {
+                                        BrushableBlock brushableBlock = (BrushableBlock) block.getState();
+                                        brushableBlock.setItem(item);
+                                        brushableBlock.update();
+                                    }
+                                    break;
+                                default:
+                                    break;
                             }
+
                         }
                     }.runTask(ConfigManager.getPlugin());
                 });
