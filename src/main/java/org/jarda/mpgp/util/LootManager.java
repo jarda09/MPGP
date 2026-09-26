@@ -126,6 +126,9 @@ public class LootManager {
             if (def.containsKey("custom_model_data")) {
                 meta.setCustomModelData(getInt(def, "custom_model_data", 0));
             }
+            if (def.containsKey("glint")) {
+                meta.setEnchantmentGlintOverride(getBoolean(def, "glint", false));
+            }
 
             applyEffects(meta, def, tableName);
 
