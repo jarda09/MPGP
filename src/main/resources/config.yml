@@ -5,12 +5,12 @@ Archaeology:
 ##      - material: netherite_pickaxe
 ##        weight: 1
 ##        amount: 1
-##        name: "<gradient:#8B7355:#D4AF37><bold>Krumpáč Zapomenutého</bold></gradient>"
+##        name: "<gradient:#8B7355:#D4AF37><bold>Suspicious pickaxe</bold></gradient>"
 ##        lore:
-##          - "<gray><italic>Nalezen v hlubinách pouštní hrobky.</italic></gray>"
+##          - "<gray><italic>Found in the depths of a desert tomb.</italic></gray>"
 ##          - ""
-##          - "<dark_gray>Věk: <white>2400 let</white></dark_gray>"
-##          - "<dark_gray>Stav: <red>opotřebovaný</red></dark_gray>"
+##          - "<dark_gray>Age: <white>2400 years</white></dark_gray>"
+##          - "<dark_gray>Condition: <red>Worn</red></dark_gray>"
 ##        enchantments:
 ##          efficiency: 5
 ##          unbreaking: 3

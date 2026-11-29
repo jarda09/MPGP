@@ -8,10 +8,15 @@ commands:
   mpgp:
     description: Base command fo MPGP
     usage: |
-      /mpgp list ([LootTable]) - List all data
-      /mpgp pos1/pos2 - Set position 1 / position 2
-      /mpgp spawning - Spawning points
-      /mpgp region - Archaeology regions
+      §e/<command> list §r- §aList all loot tables, created regions and spawning points
+      §e/<command> list <loot_table_name> §r- §aList items in a specific loot table
+      §e/<command> pos1/pos2 §r- §aSet position 1 / position 2
+      §e/<command> region §r- §aArchaeology regions
+      §e/<command> spawning §r- §aSpawning points
+      §e/<command> reload §r- §aReloads the plugin configuration
+      §e/<command> help §r- §aShows help for all commands
+      §e/<command> help region §r- §aShows help for region commands
+      §e/<command> help spawning - §aShows help for spawning commands
     permissions:
       - mpgp.admin
 permissions:
