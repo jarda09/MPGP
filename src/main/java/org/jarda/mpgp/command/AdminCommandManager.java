@@ -134,6 +134,22 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                                 break;
                         }
                         break;
+                    case "help":
+                        if (args.length == 1) {
+                            MessageManager.help(sender);
+                            return true;
+                        }
+                        switch (args[1].toLowerCase()) {
+                            case "region":
+                                MessageManager.helpRegion(sender);
+                                break;
+                            case "spawning":
+                                MessageManager.helpSpawning(sender);
+                                break;
+                            default:
+                                break;
+                        }
+                        break;
                     default:
                         return false;
                 }
@@ -153,32 +169,21 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
         if (command.getName().equalsIgnoreCase("mpgp")) {
             switch (args.length) {
                 case 1:
-                    options.add("pos1");
-                    options.add("pos2");
-                    options.add("list");
-                    options.add("reload");
-                    options.add("region");
-                    options.add("spawning");
+                    options.addAll(List.of("pos1", "pos2", "list", "reload", "region", "spawning", "help"));
                     break;
                 case 2:
                     switch (args[0].toLowerCase()) {
                         case "region":
-                            options.add("create");
-                            options.add("edit");
-                            options.add("delete");
-                            options.add("refill");
+                            options.addAll(List.of("create", "edit", "delete", "refill"));
                             break;
                         case "list":
-                            List<String> lootTableNames = LootTableUtil.getLootTableNames();
-                            for (String lootTableName : lootTableNames) {
-                                options.add(lootTableName);
-                            }
+                            options.addAll(LootTableUtil.getLootTableNames());
                             break;
                         case "spawning":
-                            options.add("create");
-                            options.add("delete");
-                            options.add("spawn");
-                            options.add("edit");
+                            options.addAll(List.of("create", "edit", "delete", "spawn"));
+                            break;
+                        case "help":
+                            options.addAll(List.of("region", "spawning"));
                             break;
                         default:
                             break;
@@ -191,10 +196,7 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                                 case "edit":
                                 case "delete":
                                 case "refill":
-                                    List<String> regionNames = DataConfig.getMpgpDATAListUtil().getRegionNames();
-                                    for (String regionName : regionNames) {
-                                        options.add(regionName);
-                                    }
+                                    options.addAll(DataConfig.getMpgpDATAListUtil().getRegionNames());
                                     break;
                                 default:
                                     break;
@@ -205,10 +207,7 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                                 case "edit":
                                 case "delete":
                                 case "spawn":
-                                    List<String> spawningNames = DataConfig.getMpgpDATAListUtil().getSpawningNames();
-                                    for (String spawningName : spawningNames) {
-                                        options.add(spawningName);
-                                    }
+                                    options.addAll(DataConfig.getMpgpDATAListUtil().getSpawningNames());
                                     break;
                                 default:
                                     break;
@@ -223,12 +222,7 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                         case "region":
                             switch (args[1].toLowerCase()) {
                                 case "edit":
-                                    options.add("refillTime");
-                                    options.add("refill%");
-                                    options.add("lootTable");
-                                    break;
-                                case "delete":
-                                    options.addAll(LootTableUtil.getTagsList());
+                                    options.addAll(List.of("refillTime", "refill%", "lootTable"));
                                     break;
                                 default:
                                     break;
@@ -237,11 +231,8 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                         case "spawning":
                             switch (args[1].toLowerCase()) {
                                 case "edit":
-                                    options.add("entity");
-                                    options.add("respawnTime");
-                                    options.add("radius");
-                                    options.add("spawnAmount");
-                                    options.add("radiusAmount");
+                                    options.addAll(
+                                            List.of("entity", "respawnTime", "radius", "spawnAmount", "radiusAmount"));
                                     break;
                                 default:
                                     break;
