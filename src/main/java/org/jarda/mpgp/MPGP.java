@@ -2,6 +2,7 @@ package org.jarda.mpgp;
 
 import java.util.logging.Logger;
 
+import org.bstats.bukkit.Metrics;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jarda.mpgp.command.AdminCommandManager;
 import org.jarda.mpgp.config.ConfigManager;
@@ -13,6 +14,9 @@ public class MPGP extends JavaPlugin {
   private static final int REQUIRED_CONFIG_VERSION = 2;
 
   public void onEnable() {
+    int pluginId = 35819;
+    new Metrics(this, pluginId);
+
     this.saveDefaultConfig();
 
     if (!checkConfigVersion()) {
