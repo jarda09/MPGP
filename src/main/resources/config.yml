@@ -1,32 +1,90 @@
 ConfigVersion: 2.1
-# quiet_mode is used to disable the console output of the plugin.
-quiet_mode: false
-# debug_mode is used to enable the debug console output of the plugin. 
-debug_mode: false
+
+# Quiet_mode is used to disable console output about the plugin's actions,
+# such as information about archaeology region refills and spawning points.
+Quiet_mode: false
+
+# Debug_mode is used to enable the debug console output of the plugin. 
+Debug_mode: false
+
 Archaeology:
+# ============================================================
+#  CUSTOM ITEM EXAMPLES
+#  Not every property works on every item:
+#   - "effects" only work on potions and suspicious stew
+#   - "durability" only works on items that have durability (tools, armor)
+#   - "amount" is clamped to the item's max stack size
+#  Remember to add the loot table to a tag in the "Tags" section,
+#  otherwise no region will ever roll it.
+#
+#  Valid flags: HIDE_ENCHANTS, HIDE_ATTRIBUTES, HIDE_UNBREAKABLE,
+#  HIDE_DESTROYS, HIDE_PLACED_ON, HIDE_ADDITIONAL_TOOLTIP, HIDE_DYE,
+#  HIDE_ARMOR_TRIM, HIDE_STORED_ENCHANTS
+#  Effect types: vanilla names (speed, jump_boost, night_vision,
+#  regeneration, poison, strength, ...)
+#  custom_model_data only changes the look with a resource pack.
+# ============================================================
+#
+#  ancient_tomb:
+#    Items:
+#      # Tool: every property except effects
+#      - material: netherite_pickaxe
+#        weight: 1                                # chance to be picked (default 1)
+#        amount: 1                                # pickaxes stack to 1
+#        name: "<gradient:#8B7355:#D4AF37><bold>Suspicious pickaxe</bold></gradient>"
+#        lore:
+#          - "<gray><italic>Found in the depths of a desert tomb.</italic></gray>"
+#          - ""
+#          - "<dark_gray>Age: <white>2400 years</white></dark_gray>"
+#          - "<dark_gray>Condition: <red>Worn</red></dark_gray>"
+#        enchantments:                            # vanilla names, level may exceed the max
+#          efficiency: 5
+#          unbreaking: 3
+#          fortune: 2
+#          mending: 1
+#        durability: 0.35                         # 35 % durability left (0.0-1.0)
+#        unbreakable: false
+#        custom_model_data: 1042
+#        glint: true                              # enchant glint (true = always, false = never)
+#        flags:
+#          - HIDE_ATTRIBUTES
+#          - HIDE_UNBREAKABLE
+#          - HIDE_ENCHANTS
+#
+#      # Potion: effects with strength (amplifier)
+#      - material: potion                         # splash_potion / lingering_potion also work
+#        weight: 2
+#        name: "<light_purple>Pharaoh's Elixir"
+#        lore:
+#          - "<gray>Smells of ancient spices."
+#        effects:
+#          - type: speed
+#            duration: [30, 60]                   # seconds, random within the range
+#            amplifier: 1                         # 0 = I, 1 = II, ...
+#          - type: night_vision
+#            duration: 120                        # fixed duration
+#        custom_model_data: 2001
+#        flags:
+#          - HIDE_ADDITIONAL_TOOLTIP
+#
+#      # Suspicious stew: effects without strength (not supported by vanilla)
+#      - material: suspicious_stew
+#        weight: 3
+#        name: "<gold>Mummy's Stew"
+#        effects:
+#          - type: regeneration
+#            duration: [5, 8]
+#
+#      # Stackable item: random amount
+#      - material: gold_nugget
+#        weight: 5
+#        amount: [2, 6]                           # random 2-6 pieces
+#        name: "<yellow>Ancient Coin"
+#        lore:
+#          - "<gray>Stamped with a forgotten king."
+#        glint: true
   trail_ruins_rare:
     Items:
-##      - material: netherite_pickaxe
-##        weight: 1
-##        amount: 1
-##        name: "<gradient:#8B7355:#D4AF37><bold>Suspicious pickaxe</bold></gradient>"
-##        lore:
-##          - "<gray><italic>Found in the depths of a desert tomb.</italic></gray>"
-##          - ""
-##          - "<dark_gray>Age: <white>2400 years</white></dark_gray>"
-##          - "<dark_gray>Condition: <red>Worn</red></dark_gray>"
-##        enchantments:
-##          efficiency: 5
-##          unbreaking: 3
-##          fortune: 2
-##          mending: 1
-##        durability: 0.35
-##        unbreakable: false
-##        custom_model_data: 1042
-##        flags:
-##          - HIDE_ATTRIBUTES
-##          - HIDE_UNBREAKABLE
-##          - HIDE_ENCHANTS
       - material: burn_pottery_sherd
       - material: danger_pottery_sherd
       - material: friend_pottery_sherd

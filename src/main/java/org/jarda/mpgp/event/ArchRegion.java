@@ -1,7 +1,14 @@
 package org.jarda.mpgp.event;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Set;
+import java.util.logging.Level;
+import org.bukkit.plugin.Plugin;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -11,12 +18,19 @@ import org.bukkit.block.BrushableBlock;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.jarda.mpgp.config.ConfigManager;
 import org.jarda.mpgp.message.MessageManager;
 import org.jarda.mpgp.util.LootManager;
 
 public class ArchRegion {
+
+    private static final long TICK_BUDGET_NS = 2_000_000;
+    private static final Set<String> running = new HashSet<>();
+
+    private record Bounds(int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
+    }
 
     public static void refillAsync(CommandSender sender, String regionName) {
         new BukkitRunnable() {
@@ -27,118 +41,142 @@ public class ArchRegion {
                     return;
 
                 FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-                refill(sender, regionName, mpgpDATA);
+                Bukkit.getScheduler().runTask(ConfigManager.getPlugin(),
+                        () -> refill(sender, regionName, mpgpDATA));
             }
         }.runTaskAsynchronously(ConfigManager.getPlugin());
     }
 
     public static void refill(CommandSender sender, String regionName, FileConfiguration mpgpDATA) {
-        if (mpgpDATA.contains("Regions." + regionName)) {
-            String basePath = "Regions." + regionName + ".";
-            int x1 = mpgpDATA.getInt(basePath + "x1");
-            int x2 = mpgpDATA.getInt(basePath + "x2");
-            int y1 = mpgpDATA.getInt(basePath + "y1");
-            int y2 = mpgpDATA.getInt(basePath + "y2");
-            int z1 = mpgpDATA.getInt(basePath + "z1");
-            int z2 = mpgpDATA.getInt(basePath + "z2");
-            int maxX = Math.max(x1, x2);
-            int minX = Math.min(x1, x2);
-            int maxY = Math.max(y1, y2);
-            int minY = Math.min(y1, y2);
-            int maxZ = Math.max(z1, z2);
-            int minZ = Math.min(z1, z2);
-            String worldName = mpgpDATA.getString(basePath + "World");
-            World world = Bukkit.getWorld(worldName);
-            int refillPercent = mpgpDATA.getInt(basePath + "Refill%");
-
-            String lootTable = mpgpDATA.getString(basePath + "LootTable");
-
-            MessageManager.refillRegionStart(sender, regionName);
-
-            new BukkitRunnable() {
-                int x = minX;
-                int y = minY;
-                int z = minZ;
-
-                @Override
-                public void run() {
-                    for (int i = 0; i < 1000; i++) {
-                        if (y > maxY) {
-                            MessageManager.refillRegionEnd(sender, regionName);
-                            cancel();
-                            return;
-                        }
-
-                        Block block = world.getBlockAt(x, y, z);
-                        processBlock(block, refillPercent, lootTable);
-
-                        x++;
-                        if (x > maxX) {
-                            x = minX;
-                            z++;
-                            if (z > maxZ) {
-                                z = minZ;
-                                y++;
-                            }
-                        }
-                    }
-                }
-            }.runTaskTimer(ConfigManager.getPlugin(), 1L, 1L);
-        } else {
+        String basePath = "Regions." + regionName + ".";
+        if (!mpgpDATA.contains("Regions." + regionName)) {
             MessageManager.regionDoesNotExist(sender, regionName);
             return;
         }
+
+        World world = Bukkit.getWorld(mpgpDATA.getString(basePath + "World", ""));
+        if (world == null) {
+            ConfigManager.getPlugin().getLogger().warning(
+                    "World of region '" + regionName + "' is not loaded - skipping refill.");
+            return;
+        }
+
+        if (!running.add(regionName)) {
+            if (ConfigManager.isDebugMode())
+                ConfigManager.getPlugin().getLogger().info(
+                        "Refill of '" + regionName + "' is still running - skipping this cycle.");
+            return;
+        }
+
+        int x1 = mpgpDATA.getInt(basePath + "x1"), x2 = mpgpDATA.getInt(basePath + "x2");
+        int y1 = mpgpDATA.getInt(basePath + "y1"), y2 = mpgpDATA.getInt(basePath + "y2");
+        int z1 = mpgpDATA.getInt(basePath + "z1"), z2 = mpgpDATA.getInt(basePath + "z2");
+        Bounds b = new Bounds(Math.min(x1, x2), Math.max(x1, x2),
+                Math.min(y1, y2), Math.max(y1, y2),
+                Math.min(z1, z2), Math.max(z1, z2));
+        int refillPercent = mpgpDATA.getInt(basePath + "Refill%");
+        String lootTable = mpgpDATA.getString(basePath + "LootTable");
+
+        List<int[]> chunks = new ArrayList<>();
+        for (int cx = b.minX() >> 4; cx <= b.maxX() >> 4; cx++)
+            for (int cz = b.minZ() >> 4; cz <= b.maxZ() >> 4; cz++)
+                chunks.add(new int[] { cx, cz });
+
+        if (!ConfigManager.isQuietMode()) {
+            MessageManager.refillRegionStart(sender, regionName);
+        }
+
+        processNextChunk(world, chunks.iterator(), b, refillPercent, lootTable, () -> {
+            running.remove(regionName);
+            if (!ConfigManager.isQuietMode()) {
+                MessageManager.refillRegionEnd(sender, regionName);
+            }
+        });
+    }
+
+    private static void processNextChunk(World world, Iterator<int[]> chunks, Bounds b,
+            int refillPercent, String lootTable, Runnable onDone) {
+        if (!chunks.hasNext()) {
+            onDone.run();
+            return;
+        }
+
+        int[] c = chunks.next();
+        Plugin plugin = ConfigManager.getPlugin();
+
+        world.getChunkAtAsync(c[0], c[1]).thenAccept(chunk -> {
+            chunk.addPluginChunkTicket(plugin);
+
+            int fromX = Math.max(b.minX(), c[0] << 4), toX = Math.min(b.maxX(), (c[0] << 4) + 15);
+            int fromZ = Math.max(b.minZ(), c[1] << 4), toZ = Math.min(b.maxZ(), (c[1] << 4) + 15);
+
+            new BukkitRunnable() {
+                int x = fromX, y = b.minY(), z = fromZ;
+
+                @Override
+                public void run() {
+                    long deadline = System.nanoTime() + TICK_BUDGET_NS;
+
+                    while (y <= b.maxY()) {
+                        try {
+                            processBlock(chunk.getBlock(x & 15, y, z & 15), refillPercent, lootTable);
+                        } catch (Exception e) {
+                            plugin.getLogger().log(Level.WARNING,
+                                    "Error while refilling block at " + x + " " + y + " " + z, e);
+                        }
+                        x++;
+                        if (x > toX) {
+                            x = fromX;
+                            z++;
+                            if (z > toZ) {
+                                z = fromZ;
+                                y++;
+                            }
+                        }
+
+                        if (System.nanoTime() > deadline)
+                            return;
+                    }
+
+                    cancel();
+                    chunk.removePluginChunkTicket(plugin);
+                    processNextChunk(world, chunks, b, refillPercent, lootTable, onDone);
+                }
+            }.runTaskTimer(plugin, 0L, 1L);
+        }).exceptionally(ex -> {
+            plugin.getLogger().log(Level.WARNING, "Failed to load chunk for refill", ex);
+            processNextChunk(world, chunks, b, refillPercent, lootTable, onDone);
+            return null;
+        });
     }
 
     private static void processBlock(Block block, int refillPercent, String lootTable) {
-        Material current = block.getType();
-
-        if (current != Material.SAND && current != Material.GRAVEL
-                && current != Material.SUSPICIOUS_SAND && current != Material.SUSPICIOUS_GRAVEL)
-            return;
-
-        switch (current) {
-            case SUSPICIOUS_SAND -> block.setType(Material.SAND);
-            case SUSPICIOUS_GRAVEL -> block.setType(Material.GRAVEL);
+        Material base;
+        switch (block.getType()) {
+            case SAND, SUSPICIOUS_SAND -> base = Material.SAND;
+            case GRAVEL, SUSPICIOUS_GRAVEL -> base = Material.GRAVEL;
             default -> {
+                return;
             }
         }
 
-        if (ThreadLocalRandom.current().nextInt(100) >= refillPercent)
+        boolean fill = ThreadLocalRandom.current().nextInt(100) < refillPercent;
+        ItemStack item = fill ? LootManager.getRandomLootTable(lootTable) : null;
+
+        if (item == null) {
+            if (block.getType() != base)
+                block.setType(base, false);
             return;
+        }
 
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                LootManager.getRandomAsync(lootTable, item -> {
-                    new BukkitRunnable() {
-                        @Override
-                        public void run() {
-                            switch (block.getType()) {
-                                case SAND:
-                                    block.setType(Material.SUSPICIOUS_SAND);
-                                    if (block.getState() instanceof BrushableBlock) {
-                                        BrushableBlock brushableBlock = (BrushableBlock) block.getState();
-                                        brushableBlock.setItem(item);
-                                        brushableBlock.update();
-                                    }
-                                    break;
-                                case GRAVEL:
-                                    block.setType(Material.SUSPICIOUS_GRAVEL);
-                                    if (block.getState() instanceof BrushableBlock) {
-                                        BrushableBlock brushableBlock = (BrushableBlock) block.getState();
-                                        brushableBlock.setItem(item);
-                                        brushableBlock.update();
-                                    }
-                                    break;
-                                default:
-                                    break;
-                            }
+        block.setType(base == Material.SAND ? Material.SUSPICIOUS_SAND : Material.SUSPICIOUS_GRAVEL, false);
+        if (block.getState() instanceof BrushableBlock brushable) {
+            brushable.setItem(item);
+            brushable.update(false, false);
+        }
+    }
 
-                        }
-                    }.runTask(ConfigManager.getPlugin());
-                });
-            }
-        }.runTaskAsynchronously(ConfigManager.getPlugin());
+    public static void clearRunning() {
+        running.clear();
     }
 }

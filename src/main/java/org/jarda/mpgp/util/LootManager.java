@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Consumer;
 import java.util.logging.Level;
 
 import org.bukkit.Material;
@@ -20,7 +19,6 @@ import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.inventory.meta.SuspiciousStewMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.jarda.mpgp.config.ConfigManager;
 
 import io.papermc.paper.potion.SuspiciousEffectEntry;
@@ -33,16 +31,6 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 public class LootManager {
 
     private static final MiniMessage MM = MiniMessage.miniMessage();
-
-    public static void getRandomAsync(String lootTableTag, Consumer<ItemStack> callback) {
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                ItemStack result = getRandomLootTable(lootTableTag);
-                callback.accept(result);
-            }
-        }.runTaskAsynchronously(ConfigManager.getPlugin());
-    }
 
     public static ItemStack getRandomLootTable(String loottableTag) {
         ConfigurationSection tagsSection = ConfigManager.getConfig().getConfigurationSection("Tags");
@@ -78,16 +66,20 @@ public class LootManager {
             warn("Loot table '" + selectedLootTable + "' does not have any items.");
             return null;
         }
-
-        List<Map<?, ?>> weightItems = new ArrayList<>();
+        int totalWeight = 0;
         for (Map<?, ?> item : items) {
-            int weight = Math.max(1, getInt(item, "weight", 1));
-            for (int i = 0; i < weight; i++) {
-                weightItems.add(item);
-            }
+            totalWeight += Math.max(1, getInt(item, "weight", 1));
         }
 
-        Map<?, ?> selected = weightItems.get(ThreadLocalRandom.current().nextInt(weightItems.size()));
+        int roll = ThreadLocalRandom.current().nextInt(totalWeight);
+        Map<?, ?> selected = null;
+        for (Map<?, ?> item : items) {
+            roll -= Math.max(1, getInt(item, "weight", 1));
+            if (roll < 0) {
+                selected = item;
+                break;
+            }
+        }
         return buildItem(selected, selectedLootTable);
     }
 
@@ -284,6 +276,8 @@ public class LootManager {
     }
 
     private static int toInt(Object value, int fallback) {
+        if (value == null)
+            return fallback;
         if (value instanceof Number n)
             return n.intValue();
         try {
@@ -294,6 +288,8 @@ public class LootManager {
     }
 
     private static double toDouble(Object value, double fallback) {
+        if (value == null)
+            return fallback;
         if (value instanceof Number n)
             return n.doubleValue();
         try {

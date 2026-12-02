@@ -8,52 +8,71 @@ import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.jarda.mpgp.config.ConfigManager;
 
 public class AutoRefill {
     private static List<BukkitTask> tasks = new ArrayList<>();
+    private static final long STAGGER_TICKS = 20;
+
     public static void timing() {
         stopTasks();
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-                if (!dataFile.exists()) return;
-                FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-                ConfigurationSection regions = mpgpDATA.getConfigurationSection("Regions");
-                ConfigurationSection spawning = mpgpDATA.getConfigurationSection("Spawning");
-                if (regions != null) {
-                    for (String key : regions.getKeys(false)) {
-                        ConfigurationSection regionName = regions.getConfigurationSection(key);
-                        int refillTime = regionName.getInt("RefillTime") * 20 * 60;
-                        new BukkitRunnable() {
-                            @Override
-                            public void run() {
-                                ArchRegion.refillAsync(Bukkit.getConsoleSender(), regionName.getName());
-                            }
-                        }.runTaskTimerAsynchronously(ConfigManager.getPlugin(), 0, refillTime);
-                    }
-                }
-                if (spawning != null) {
-                    for (String key : spawning.getKeys(false)) {
-                        ConfigurationSection spawningName = spawning.getConfigurationSection(key);
-                        int respawnTime = spawningName.getInt("RespawnTime") * 20 * 60;
-                        new BukkitRunnable() {
-                            @Override
-                            public void run() {
-                                EntitySpawning.spawningAsyc(Bukkit.getConsoleSender(), spawningName.getName());
-                            }
-                        }.runTaskTimerAsynchronously(ConfigManager.getPlugin(), 0, respawnTime);
-                    }
-                }
-            }
-        }.runTaskAsynchronously(ConfigManager.getPlugin());
+        ArchRegion.clearRunning();
+        Bukkit.getScheduler().runTaskAsynchronously(ConfigManager.getPlugin(), () -> {
+
+            File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
+            if (!dataFile.exists())
+                return;
+            FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
+
+            Bukkit.getScheduler().runTask(ConfigManager.getPlugin(), () -> schedule(mpgpDATA));
+        });
     }
+
+    private static void schedule(FileConfiguration mpgpDATA) {
+        long offset = STAGGER_TICKS;
+
+        ConfigurationSection regions = mpgpDATA.getConfigurationSection("Regions");
+        if (regions != null) {
+            for (String name : regions.getKeys(false)) {
+                long period = minutesToTicks(regions.getInt(name + ".RefillTime"), name);
+                if (period <= 0)
+                    continue;
+
+                tasks.add(Bukkit.getScheduler().runTaskTimer(ConfigManager.getPlugin(),
+                        () -> ArchRegion.refillAsync(Bukkit.getConsoleSender(), name),
+                        offset, period));
+                offset += STAGGER_TICKS;
+            }
+        }
+
+        ConfigurationSection spawning = mpgpDATA.getConfigurationSection("Spawning");
+        if (spawning != null) {
+            for (String name : spawning.getKeys(false)) {
+                long period = minutesToTicks(spawning.getInt(name + ".RespawnTime"), name);
+                if (period <= 0)
+                    continue;
+
+                tasks.add(Bukkit.getScheduler().runTaskTimer(ConfigManager.getPlugin(),
+                        () -> EntitySpawning.spawningAsyc(Bukkit.getConsoleSender(), name),
+                        offset, period));
+                offset += STAGGER_TICKS;
+            }
+        }
+    }
+
+    private static long minutesToTicks(int minutes, String name) {
+        if (minutes <= 0) {
+            ConfigManager.getPlugin().getLogger().warning(
+                    "'" + name + "' has an invalid refill/respawn time (" + minutes + ") - skipping.");
+            return -1;
+        }
+        return minutes * 20L * 60L;
+    }
+
     public static void stopTasks() {
         for (BukkitTask task : tasks) {
-            if (task != null) task.cancel();
+            task.cancel();
         }
         tasks.clear();
     }

@@ -17,10 +17,19 @@ public class ConfigManager {
     public static JavaPlugin plugin;
     public static FileConfiguration config;
     public static LootTableUtil lootTableUtil;
+    public static boolean quietMode = false;
+    public static boolean debugMode = false;
 
     public ConfigManager(JavaPlugin plugin) {
         ConfigManager.plugin = plugin;
         ConfigManager.config = plugin.getConfig();
+        loadSettings();
+    }
+
+    public static void loadSettings() {
+        FileConfiguration config = getConfig();
+        quietMode = config.getBoolean("Quiet_mode", false);
+        debugMode = config.getBoolean("Debug_mode", false);
     }
 
     public static void getLootTables(CommandSender sender) {
@@ -58,17 +67,31 @@ public class ConfigManager {
 
     public static void reload(CommandSender sender) {
         File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists())
-            return;
+        if (!dataFile.exists()) {
+            try {
+                dataFile.createNewFile();
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
         FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
         try {
             mpgpDATA.save(dataFile);
             ConfigManager.getPlugin().reloadConfig();
+            loadSettings();
             AutoRefill.timing();
             MessageManager.reload(sender);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public static boolean isQuietMode() {
+        return quietMode;
+    }
+
+    public static boolean isDebugMode() {
+        return debugMode;
     }
 
     public static Map<String, Object> getRegionDefaults() {
