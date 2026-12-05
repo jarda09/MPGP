@@ -82,13 +82,13 @@ public class ArchRegion {
             for (int cz = b.minZ() >> 4; cz <= b.maxZ() >> 4; cz++)
                 chunks.add(new int[] { cx, cz });
 
-        if (!ConfigManager.isQuietMode()) {
+        if (!ConfigManager.isQuietMode() || ConfigManager.isDebugMode()) {
             MessageManager.refillRegionStart(sender, regionName);
         }
 
         processNextChunk(world, chunks.iterator(), b, refillPercent, lootTable, () -> {
             running.remove(regionName);
-            if (!ConfigManager.isQuietMode()) {
+            if (!ConfigManager.isQuietMode() || ConfigManager.isDebugMode()) {
                 MessageManager.refillRegionEnd(sender, regionName);
             }
         });

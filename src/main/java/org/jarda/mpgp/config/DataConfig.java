@@ -4,379 +4,294 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.logging.Level;
 
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.jarda.mpgp.event.AutoRefill;
 import org.jarda.mpgp.event.RegionPositions;
+import org.jarda.mpgp.event.SpawningLoot;
 import org.jarda.mpgp.message.MessageManager;
 import org.jarda.mpgp.util.LootTableUtil;
-import org.jarda.mpgp.util.MpgpDATAListUtil;
 
 public class DataConfig {
-    public static MpgpDATAListUtil mpgpDATAListUtil;
-    static {
-        mpgpDATAListUtil = new MpgpDATAListUtil();
+    private static final String REGIONS = "Regions";
+    private static final String SPAWNING = "Spawning";
+    private static final UUID CONSOLE_UUID = new UUID(0L, 0L);
+
+    // ==================== file ====================
+
+    public static File getDataFile() {
+        return new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
     }
 
-    public static void registrationRegions(CommandSender sender, String args) {
-        String regionName = args;
-        UUID uuid = sender instanceof Player ? ((Player) sender).getUniqueId() : UUID.fromString("00000000-0000-0000-0000-000000000000");
+    public static FileConfiguration loadData() {
+        File file = getDataFile();
+        return file.exists() ? YamlConfiguration.loadConfiguration(file) : new YamlConfiguration();
+    }
 
+    public static boolean saveData(FileConfiguration data) {
+        try {
+            data.save(getDataFile());
+            return true;
+        } catch (IOException e) {
+            ConfigManager.getPlugin().getLogger().log(Level.SEVERE, "Could not save mpgpDATA.yml", e);
+            return false;
+        }
+    }
+
+    // ==================== arch regions ====================
+
+    public static void registrationRegions(CommandSender sender, String regionName) {
+        UUID uuid = uuidOf(sender);
         Location loc1 = RegionPositions.getPosition1(uuid);
         Location loc2 = RegionPositions.getPosition2(uuid);
         if (loc1 == null || loc2 == null) {
             MessageManager.nullLoc(sender);
             return;
         }
-
         if (loc1.getWorld() != loc2.getWorld()) {
             MessageManager.differentWorlds(sender);
             return;
         }
 
-        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists()) {
-            try {
-                dataFile.createNewFile();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-        int defaultRefillTime = ConfigManager.getDefaultRefillTime();
-        int defaultRefillPercent = ConfigManager.getDefaultRefillPercent();
-        String defaultLootTable = ConfigManager.getDefaultLootTable();
+        int refillTime = ConfigManager.getDefaultRefillTime();
+        int refillPercent = ConfigManager.getDefaultRefillPercent();
+        String lootTable = ConfigManager.getDefaultLootTable();
 
-        String basePath = "Regions." + regionName + ".";
-        mpgpDATA.set(basePath + "x1", loc1.getBlockX());
-        mpgpDATA.set(basePath + "x2", loc2.getBlockX());
-        mpgpDATA.set(basePath + "y1", loc1.getBlockY());
-        mpgpDATA.set(basePath + "y2", loc2.getBlockY());
-        mpgpDATA.set(basePath + "z1", loc1.getBlockZ());
-        mpgpDATA.set(basePath + "z2", loc2.getBlockZ());
-        mpgpDATA.set(basePath + "World", loc1.getWorld().getName());
-        mpgpDATA.set(basePath + "RefillTime", defaultRefillTime);
-        mpgpDATA.set(basePath + "Refill%", defaultRefillPercent);
-        mpgpDATA.set(basePath + "LootTable", defaultLootTable);
+        FileConfiguration data = loadData();
+        String path = REGIONS + "." + regionName + ".";
+        data.set(path + "x1", loc1.getBlockX());
+        data.set(path + "x2", loc2.getBlockX());
+        data.set(path + "y1", loc1.getBlockY());
+        data.set(path + "y2", loc2.getBlockY());
+        data.set(path + "z1", loc1.getBlockZ());
+        data.set(path + "z2", loc2.getBlockZ());
+        data.set(path + "World", loc1.getWorld().getName());
+        data.set(path + "RefillTime", refillTime);
+        data.set(path + "Refill%", refillPercent);
+        data.set(path + "LootTable", lootTable);
 
-        try {
-            mpgpDATA.save(dataFile);
-            MessageManager.savedRegion(sender, regionName, defaultLootTable, defaultRefillPercent, defaultRefillTime);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        return;
-    }
-
-    public static void removeRegion(CommandSender sender, String args) {
-        String regionName = args;
-        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists()) return;
-        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-        if (mpgpDATA.contains("Regions." + regionName)) {
-            mpgpDATA.set("Regions." + regionName, null);
-            try {
-                mpgpDATA.save(dataFile);
-                MessageManager.removedRegion(sender, regionName);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            } 
-        } else {
-            MessageManager.regionDoesNotExist(sender, regionName);
+        if (saveData(data)) {
+            MessageManager.savedRegion(sender, regionName, lootTable, refillPercent, refillTime);
+            AutoRefill.timing();
         }
     }
-    
+
+    public static void removeRegion(CommandSender sender, String regionName) {
+        if (remove(sender, REGIONS, regionName)) {
+            MessageManager.removedRegion(sender, regionName);
+            AutoRefill.timing();
+        }
+    }
+
     public static void setRefillTime(CommandSender sender, String regionName, String time) {
-        int refillTime;
-        try {
-            refillTime = Integer.parseInt(time);
-        } catch (NumberFormatException e) {
-            MessageManager.wrongNum(sender);
+        Integer refillTime = parsePositive(sender, time);
+        if (refillTime == null)
             return;
-        }
-        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists()) return;
-        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-        if (mpgpDATA.contains("Regions." + regionName)) {
-            mpgpDATA.set("Regions." + regionName + "." + "RefillTime", refillTime);
-            try {
-                mpgpDATA.save(dataFile);
-                MessageManager.setRegionRefillTime(sender, regionName, refillTime);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            } 
-        } else {
-            MessageManager.regionDoesNotExist(sender, regionName);
+        if (setValue(sender, REGIONS, regionName, "RefillTime", refillTime)) {
+            MessageManager.setRegionRefillTime(sender, regionName, refillTime);
+            AutoRefill.timing();
         }
     }
 
     public static void setRefillPercent(CommandSender sender, String regionName, String percent) {
-        int refillPercent;
-        try {
-            refillPercent = Integer.parseInt(percent);
-            if (refillPercent > 100) {
-                refillPercent = 100;
-            }
-        } catch (NumberFormatException e) {
-            MessageManager.wrongNum(sender);
+        Integer refillPercent = parseInt(sender, percent);
+        if (refillPercent == null)
             return;
-        }
-        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists()) return;
-        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-        if (mpgpDATA.contains("Regions." + regionName)) {
-            mpgpDATA.set("Regions." + regionName + "." + "Refill%", refillPercent);
-            try {
-                mpgpDATA.save(dataFile);
-                MessageManager.setRegionRefillPercent(sender, regionName, refillPercent);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            } 
-        } else {
-            MessageManager.regionDoesNotExist(sender, regionName);
-        }
+        refillPercent = Math.max(0, Math.min(100, refillPercent));
+        if (setValue(sender, REGIONS, regionName, "Refill%", refillPercent))
+            MessageManager.setRegionRefillPercent(sender, regionName, refillPercent);
     }
 
     public static void setLootTable(CommandSender sender, String regionName, String lootTable) {
-        List<String> lootTables = new ArrayList<>();/*
-        List<String> lootTableNames = LootTableUtil.getLootTableNames();
-        for (String lootTableName : lootTableNames) {
-            lootTables.add(lootTableName);
-        }*/
-        List<String> lootTableTags = LootTableUtil.getTagsList();
-        for (String lootTableTag : lootTableTags) {
-            lootTables.add(lootTableTag);
-        }
-        if (!lootTables.contains(lootTable)) {
+        if (!LootTableUtil.getTagsList().contains(lootTable)) {
             MessageManager.wrongSetLootTable(sender, lootTable);
             return;
         }
-        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists()) return;
-        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-        if (mpgpDATA.contains("Regions." + regionName)) {
-            mpgpDATA.set("Regions." + regionName + "." + "LootTable", lootTable);
-            try {
-                mpgpDATA.save(dataFile);
-                MessageManager.setRegionLootTable(sender, regionName, lootTable);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            } 
-        } else {
-            MessageManager.regionDoesNotExist(sender, regionName);
-        }
+        if (setValue(sender, REGIONS, regionName, "LootTable", lootTable))
+            MessageManager.setRegionLootTable(sender, regionName, lootTable);
     }
 
     public static void getRegions(CommandSender sender) {
-        List<String> regionNames = mpgpDATAListUtil.getRegionNames();
-        StringBuilder regionsMessage = new StringBuilder("- ");
-        String joinRegionNames = String.join(", ", regionNames);
-        regionsMessage.append(joinRegionNames);
-        
         MessageManager.regionNameListHead(sender);
-        MessageManager.regionNameList(sender, regionsMessage.toString());
+        MessageManager.regionNameList(sender, "- " + String.join(", ", getRegionNames()));
     }
 
-    public static MpgpDATAListUtil getMpgpDATAListUtil() {
-        return mpgpDATAListUtil;
-    }
+    // ==================== spawning ====================
 
     public static void registrationSpawning(CommandSender sender, String name, String entity) {
-        UUID uuid = sender instanceof Player ? ((Player) sender).getUniqueId() : UUID.fromString("00000000-0000-0000-0000-000000000000");
-        Location loc1 = RegionPositions.getPosition1(uuid);
-        String spawningName = name.trim();
+        Location loc1 = RegionPositions.getPosition1(uuidOf(sender));
         if (loc1 == null) {
             MessageManager.nullLoc1(sender);
             return;
         }
-        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists()) {
-            try {
-                dataFile.createNewFile();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-        EntityType entityType;
-        try {
-            entityType = EntityType.valueOf(entity);
-        } catch (IllegalArgumentException e) {
-            MessageManager.wrongEntity(sender, entity);
+
+        EntityType entityType = parseEntity(sender, entity);
+        if (entityType == null)
             return;
-        }
-        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-        int defaultSpawnTime = ConfigManager.getDefaultSpawnTime();
-        int defaultSpawnRadius = ConfigManager.getDefaultSpawnRadius();
-        int defaultSpawnAmount = ConfigManager.getDefaultSpawnAmount();
-        int defaultSpawnRadiusAmount = ConfigManager.getDefaultSpawnRadiusAmount();
 
-        String basePath = "Spawning." + spawningName + ".";
-        mpgpDATA.set(basePath + "Entity", entityType.name());
-        mpgpDATA.set(basePath + "Center." + "x", loc1.getBlockX());
-        mpgpDATA.set(basePath + "Center." + "y", loc1.getBlockY());
-        mpgpDATA.set(basePath + "Center." + "z", loc1.getBlockZ());
-        mpgpDATA.set(basePath + "World", loc1.getWorld().getName());
-        mpgpDATA.set(basePath + "RespawnTime", defaultSpawnTime);
-        mpgpDATA.set(basePath + "Radius", defaultSpawnRadius);
-        mpgpDATA.set(basePath + "SpawnAmount", defaultSpawnAmount);
-        mpgpDATA.set(basePath + "RadiusAmount", defaultSpawnRadiusAmount);
+        String spawningName = name.trim();
+        int respawnTime = ConfigManager.getDefaultSpawnTime();
+        int radius = ConfigManager.getDefaultSpawnRadius();
+        int spawnAmount = ConfigManager.getDefaultSpawnAmount();
+        int radiusAmount = ConfigManager.getDefaultSpawnRadiusAmount();
 
-        try {
-            mpgpDATA.save(dataFile);
-            MessageManager.savedSpawning(sender, spawningName, entityType.name().toString(), defaultSpawnTime, defaultSpawnRadius, defaultSpawnAmount, defaultSpawnRadiusAmount);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        FileConfiguration data = loadData();
+        String path = SPAWNING + "." + spawningName + ".";
+        data.set(path + "Entity", entityType.name());
+        data.set(path + "Center.x", loc1.getBlockX());
+        data.set(path + "Center.y", loc1.getBlockY());
+        data.set(path + "Center.z", loc1.getBlockZ());
+        data.set(path + "World", loc1.getWorld().getName());
+        data.set(path + "RespawnTime", respawnTime);
+        data.set(path + "Radius", radius);
+        data.set(path + "SpawnAmount", spawnAmount);
+        data.set(path + "RadiusAmount", radiusAmount);
+        data.set(path + "Loot", new ArrayList<>(List.of(SpawningLoot.DEFAULT)));
+
+        if (saveData(data)) {
+            MessageManager.savedSpawning(sender, spawningName, entityType.name(),
+                    respawnTime, radius, spawnAmount, radiusAmount);
+            AutoRefill.timing();
         }
     }
 
     public static void spawnDelete(CommandSender sender, String spawnName) {
-        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists()) return;
-        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-        if (mpgpDATA.contains("Spawning." + spawnName)) {
-            mpgpDATA.set("Spawning." + spawnName, null);
-            try {
-                mpgpDATA.save(dataFile);
-                MessageManager.spawningRemoved(sender, spawnName);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        } else {
-            MessageManager.spawningDoesNotExist(sender, spawnName);
+        if (remove(sender, SPAWNING, spawnName)) {
+            MessageManager.spawningRemoved(sender, spawnName);
+            SpawningLoot.clearCache();
+            AutoRefill.timing();
         }
     }
 
     public static void setSpawningEntity(CommandSender sender, String spawnName, String entity) {
-        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists()) return;
-        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-        EntityType entityType;
-        try {
-            entityType = EntityType.valueOf(entity);
-        } catch (IllegalArgumentException e) {
-            MessageManager.wrongEntity(sender, entity);
+        EntityType entityType = parseEntity(sender, entity);
+        if (entityType == null)
             return;
-        }
-        if (mpgpDATA.contains("Spawning." + spawnName)) {
-            mpgpDATA.set("Spawning." + spawnName + "." + "Entity", entityType.name());
-            try {
-                mpgpDATA.save(dataFile);
-                MessageManager.setSpawningEntity(sender, spawnName, entityType.name());
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        } else {
-            MessageManager.spawningDoesNotExist(sender, spawnName);
-        }
+        if (setValue(sender, SPAWNING, spawnName, "Entity", entityType.name()))
+            MessageManager.setSpawningEntity(sender, spawnName, entityType.name());
     }
 
     public static void setSpawningRespawnTime(CommandSender sender, String spawnName, String time) {
-        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists()) return;
-        int respawnTime;
-        try {
-            respawnTime = Integer.parseInt(time);
-        } catch (NumberFormatException e) {
-            MessageManager.wrongNum(sender);
+        Integer respawnTime = parsePositive(sender, time);
+        if (respawnTime == null)
             return;
-        }
-        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-        if (mpgpDATA.contains("Spawning." + spawnName)) {
-            mpgpDATA.set("Spawning." + spawnName + "." + "RespawnTime", respawnTime);
-            try {
-                mpgpDATA.save(dataFile);
-                MessageManager.setSpawningRespawnTime(sender, spawnName, respawnTime);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        } else {
-            MessageManager.spawningDoesNotExist(sender, spawnName);
+        if (setValue(sender, SPAWNING, spawnName, "RespawnTime", respawnTime)) {
+            MessageManager.setSpawningRespawnTime(sender, spawnName, respawnTime);
+            AutoRefill.timing();
         }
     }
 
     public static void setSpawningRadius(CommandSender sender, String spawnName, String rad) {
-        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists()) return;
-        int radius;
-        try {
-            radius = Integer.parseInt(rad);
-        } catch (NumberFormatException e) {
-            MessageManager.wrongNum(sender);
-            return;
-        }
-        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-        if (mpgpDATA.contains("Spawning." + spawnName)) {
-            mpgpDATA.set("Spawning." + spawnName + "." + "Radius", radius);
-            try {
-                mpgpDATA.save(dataFile);
-                MessageManager.setSpawningRadius(sender, spawnName, radius);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        } else {
-            MessageManager.spawningDoesNotExist(sender, spawnName);
-        }
+        Integer radius = parsePositive(sender, rad);
+        if (radius != null && setValue(sender, SPAWNING, spawnName, "Radius", radius))
+            MessageManager.setSpawningRadius(sender, spawnName, radius);
     }
 
     public static void setSpawningSpawnAmount(CommandSender sender, String spawnName, String am) {
-        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists()) return;
-        int amount;
-        try {
-            amount = Integer.parseInt(am);
-        } catch (NumberFormatException e) {
-            MessageManager.wrongNum(sender);
-            return;
-        }
-        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-        if (mpgpDATA.contains("Spawning." + spawnName)) {
-            mpgpDATA.set("Spawning." + spawnName + "." + "SpawnAmount", amount);
-            try {
-                mpgpDATA.save(dataFile);
-                MessageManager.setSpawningSpawnAmount(sender, spawnName, amount);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        } else {
-            MessageManager.spawningDoesNotExist(sender, spawnName);
-        }
+        Integer amount = parsePositive(sender, am);
+        if (amount != null && setValue(sender, SPAWNING, spawnName, "SpawnAmount", amount))
+            MessageManager.setSpawningSpawnAmount(sender, spawnName, amount);
     }
 
     public static void setSpawningRadiusAmount(CommandSender sender, String spawnName, String am) {
-        File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-        if (!dataFile.exists()) return;
-        int amount;
-        try {
-            amount = Integer.parseInt(am);
-        } catch (NumberFormatException e) {
-            MessageManager.wrongNum(sender);
-            return;
-        }
-        FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-        if (mpgpDATA.contains("Spawning." + spawnName)) {
-            mpgpDATA.set("Spawning." + spawnName + "." + "RadiusAmount", amount);
-            try {
-                mpgpDATA.save(dataFile);
-                MessageManager.setSpawningRadiusAmount(sender, spawnName, amount);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        } else {
-            MessageManager.spawningDoesNotExist(sender, spawnName);
-        }
+        Integer amount = parsePositive(sender, am);
+        if (amount != null && setValue(sender, SPAWNING, spawnName, "RadiusAmount", amount))
+            MessageManager.setSpawningRadiusAmount(sender, spawnName, amount);
     }
 
     public static void getSpawning(CommandSender sender) {
-        List<String> spawningNames = mpgpDATAListUtil.getSpawningNames();
-        StringBuilder spawningMessage = new StringBuilder("- ");
-        String joinSpawningNames = String.join(", ", spawningNames);
-        spawningMessage.append(joinSpawningNames);
+        MessageManager.spawningNameList(sender, "- " + String.join(", ", getSpawningNames()));
+    }
 
-        MessageManager.spawningNameList(sender, spawningMessage.toString());
+    // ==================== Utils ====================
+
+    private static boolean setValue(CommandSender sender, String section, String name, String key, Object value) {
+        FileConfiguration data = loadData();
+        if (!exists(sender, data, section, name))
+            return false;
+        data.set(section + "." + name + "." + key, value);
+        return saveData(data);
+    }
+
+    private static boolean remove(CommandSender sender, String section, String name) {
+        FileConfiguration data = loadData();
+        if (!exists(sender, data, section, name))
+            return false;
+        data.set(section + "." + name, null);
+        return saveData(data);
+    }
+
+    private static boolean exists(CommandSender sender, FileConfiguration data, String section, String name) {
+        if (data.contains(section + "." + name))
+            return true;
+        if (section.equals(REGIONS))
+            MessageManager.regionDoesNotExist(sender, name);
+        else
+            MessageManager.spawningDoesNotExist(sender, name);
+        return false;
+    }
+
+    private static Integer parseInt(CommandSender sender, String value) {
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            MessageManager.wrongNum(sender);
+            return null;
+        }
+    }
+
+    private static Integer parsePositive(CommandSender sender, String value) {
+        Integer number = parseInt(sender, value);
+        if (number != null && number <= 0) {
+            MessageManager.wrongNum(sender);
+            return null;
+        }
+        return number;
+    }
+
+    private static EntityType parseEntity(CommandSender sender, String entity) {
+        try {
+            EntityType type = EntityType.valueOf(entity.trim().toUpperCase(Locale.ROOT));
+            if (type.isSpawnable())
+                return type;
+        } catch (IllegalArgumentException ignored) {
+        }
+        MessageManager.wrongEntity(sender, entity);
+        return null;
+    }
+
+    private static UUID uuidOf(CommandSender sender) {
+        return sender instanceof Player player ? player.getUniqueId() : CONSOLE_UUID;
+    }
+
+    public static List<String> getRegionNames() {
+        return getKeys(REGIONS);
+    }
+
+    public static List<String> getSpawningNames() {
+        return getKeys(SPAWNING);
+    }
+
+    private static List<String> getKeys(String section) {
+        ConfigurationSection s = loadData().getConfigurationSection(section);
+        return s == null ? new ArrayList<>() : new ArrayList<>(s.getKeys(false));
+    }
+
+    public static FileConfiguration loadSpawning(CommandSender sender, String name) {
+        FileConfiguration data = loadData();
+        return exists(sender, data, SPAWNING, name) ? data : null;
+    }
+
+    public static String spawningPath(String name) {
+        return SPAWNING + "." + name + ".";
     }
 }

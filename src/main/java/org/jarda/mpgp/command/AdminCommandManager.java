@@ -14,6 +14,7 @@ import org.jarda.mpgp.config.DataConfig;
 import org.jarda.mpgp.event.ArchRegion;
 import org.jarda.mpgp.event.EntitySpawning;
 import org.jarda.mpgp.event.RegionPositions;
+import org.jarda.mpgp.event.SpawningLoot;
 import org.jarda.mpgp.message.MessageManager;
 import org.jarda.mpgp.util.LootTableUtil;
 
@@ -28,10 +29,16 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
             if (sender.hasPermission("mpgp.admin")) {
                 switch (args[0].toLowerCase()) {
                     case "spawning":
+                        if (args.length < 2) {
+                            MessageManager.helpSpawning(sender);
+                            return true;
+                        }
                         switch (args[1].toLowerCase()) {
                             case "create":
-                                if (args.length != 4)
-                                    return false;
+                                if (args.length != 4) {
+                                    MessageManager.wrongSpawningCreateCmdUsage(sender);
+                                    return true;
+                                }
                                 DataConfig.registrationSpawning(sender, args[2], args[3].toUpperCase());
                                 break;
                             case "delete":
@@ -45,7 +52,7 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                                 EntitySpawning.spawningAsyc(sender, args[2]);
                                 break;
                             case "edit":
-                                if (args.length != 5)
+                                if (args.length != 5 && args.length != 6)
                                     return false;
                                 switch (args[3].toLowerCase()) {
                                     case "entity":
@@ -63,6 +70,30 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                                     case "radiusamount":
                                         DataConfig.setSpawningRadiusAmount(sender, args[2], args[4]);
                                         break;
+                                    case "loot":
+                                        switch (args[4].toLowerCase()) {
+                                            case "add":
+                                                if (args.length == 6 && args[5].equalsIgnoreCase(SpawningLoot.DEFAULT))
+                                                    SpawningLoot.addDefault(sender, args[2]);
+                                                else if (args.length == 5)
+                                                    SpawningLoot.add(sender, args[2]);
+                                                else
+                                                    return false;
+                                                break;
+                                            case "list":
+                                                if (args.length != 5)
+                                                    return false;
+                                                SpawningLoot.list(sender, args[2]);
+                                                break;
+                                            case "delete":
+                                                if (args.length != 6)
+                                                    return false;
+                                                SpawningLoot.delete(sender, args[2], args[5]);
+                                                break;
+                                            default:
+                                                return false;
+                                        }
+                                        break;
                                     default:
                                         return false;
                                 }
@@ -72,6 +103,10 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                         }
                         break;
                     case "region":
+                        if (args.length < 2) {
+                            MessageManager.helpRegion(sender);
+                            return true;
+                        }
                         switch (args[1].toLowerCase()) {
                             case "create":
                                 if (args.length != 3)
@@ -196,7 +231,7 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                                 case "edit":
                                 case "delete":
                                 case "refill":
-                                    options.addAll(DataConfig.getMpgpDATAListUtil().getRegionNames());
+                                    options.addAll(DataConfig.getRegionNames());
                                     break;
                                 default:
                                     break;
@@ -207,7 +242,7 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                                 case "edit":
                                 case "delete":
                                 case "spawn":
-                                    options.addAll(DataConfig.getMpgpDATAListUtil().getSpawningNames());
+                                    options.addAll(DataConfig.getSpawningNames());
                                     break;
                                 default:
                                     break;
@@ -232,7 +267,8 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                             switch (args[1].toLowerCase()) {
                                 case "edit":
                                     options.addAll(
-                                            List.of("entity", "respawnTime", "radius", "spawnAmount", "radiusAmount"));
+                                            List.of("entity", "respawnTime", "radius", "spawnAmount", "radiusAmount",
+                                                    "loot"));
                                     break;
                                 default:
                                     break;
@@ -243,15 +279,72 @@ public class AdminCommandManager implements CommandExecutor, TabCompleter {
                     }
                     break;
                 case 5:
-                    switch (args[3].toLowerCase()) {
-                        case "loottable":
-                            options.addAll(LootTableUtil.getTagsList());
+                    switch (args[0].toLowerCase()) {
+                        case "region":
+                            switch (args[1].toLowerCase()) {
+                                case "edit":
+                                    switch (args[3].toLowerCase()) {
+                                        case "loottable":
+                                            options.addAll(LootTableUtil.getTagsList());
+                                            break;
+                                        default:
+                                            break;
+                                    }
+                                    break;
+                                default:
+                                    break;
+                            }
+                            break;
+                        case "spawning":
+                            switch (args[1].toLowerCase()) {
+                                case "edit":
+                                    switch (args[3].toLowerCase()) {
+                                        case "loot":
+                                            options.addAll(List.of("add", "list", "delete"));
+                                            break;
+                                        default:
+                                            break;
+                                    }
+                                    break;
+                                default:
+                                    break;
+                            }
                             break;
                         default:
                             break;
                     }
                     break;
-                default:
+                case 6:
+                    switch (args[0].toLowerCase()) {
+                        case "spawning":
+                            switch (args[1].toLowerCase()) {
+                                case "edit":
+                                    switch (args[3].toLowerCase()) {
+                                        case "loot":
+                                            switch (args[4].toLowerCase()) {
+                                                case "delete":
+                                                    int count = SpawningLoot.getLoot(args[2]).size();
+                                                    for (int i = 1; i <= count; i++)
+                                                        options.add(String.valueOf(i));
+                                                    break;
+                                                case "add":
+                                                    options.add("default");
+                                                    break;
+                                                default:
+                                                    break;
+                                            }
+                                            break;
+                                        default:
+                                            break;
+                                    }
+                                    break;
+                                default:
+                                    break;
+                            }
+                            break;
+                        default:
+                            break;
+                    }
                     break;
             }
         }

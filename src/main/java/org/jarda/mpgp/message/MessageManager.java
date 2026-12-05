@@ -286,38 +286,46 @@ public class MessageManager {
                 sender.sendMessage(MiniMessage.miniMessage()
                                 .deserialize(MessageManager.prefix() + "<green>Region commands:"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp region create <name> <white>- <green>Creates a new region"));
+                                .deserialize("<gold>| <yellow>/mpgp region create <region_name> <white>- <green>Creates a new region"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp region delete <name> <white>- <green>Deletes the region"));
+                                .deserialize("<gold>| <yellow>/mpgp region delete <region_name> <white>- <green>Deletes the region"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp region refill <name> <white>- <green>Refills the region"));
+                                .deserialize("<gold>| <yellow>/mpgp region refill <region_name> <white>- <green>Refills the region"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp region edit <name> lootTable <value> <white>- <green>Sets the loot table tag used to select items for the region"));
+                                .deserialize("<gold>| <yellow>/mpgp region edit <region_name> lootTable <value> <white>- <green>Sets the loot table tag used to select items for the region"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp region edit <name> refill% <value> <white>- <green>Sets the probability of each block being refilled (in percent)"));
+                                .deserialize("<gold>| <yellow>/mpgp region edit <region_name> refill% <value> <white>- <green>Sets the probability of each block being refilled (in percent)"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp region edit <name> refillTime <value> <white>- <green>Sets the time interval between region refills (in minutes)"));
+                                .deserialize("<gold>| <yellow>/mpgp region edit <region_name> refillTime <value> <white>- <green>Sets the time interval between region refills (in minutes)"));
         }
 
         public static void helpSpawning(CommandSender sender) {
                 sender.sendMessage(MiniMessage.miniMessage()
                                 .deserialize(MessageManager.prefix() + "<green>Spawning commands:"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp spawning create <name> <white>- <green>Creates a new spawning point"));
+                                .deserialize("<gold>| <yellow>/mpgp spawning create <spawning_point_name> <entity_type> <white>- <green>Creates a new spawning point"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp spawning delete <name> <white>- <green>Deletes the spawning point"));
+                                .deserialize("<gold>| <yellow>/mpgp spawning delete <spawning_point_name> <white>- <green>Deletes the spawning point"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp spawning spawn <name> <white>- <green>Spawns the entities immediately"));
+                                .deserialize("<gold>| <yellow>/mpgp spawning spawn <spawning_point_name> <white>- <green>Spawns the entities immediately"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp spawning edit <name> entity <value> <white>- <green>Sets the type of entity that will be spawned"));
+                                .deserialize("<gold>| <yellow>/mpgp spawning edit <spawning_point_name> entity <value> <white>- <green>Sets the type of entity that will be spawned"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp spawning edit <name> respawnTime <value> <white>- <green>Sets the time interval between respawns (in minutes)"));
+                                .deserialize("<gold>| <yellow>/mpgp spawning edit <spawning_point_name> respawnTime <value> <white>- <green>Sets the time interval between respawns (in minutes)"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp spawning edit <name> radius <value> <white>- <green>Sets the radius around the center (pos1) where entities spawn"));
+                                .deserialize("<gold>| <yellow>/mpgp spawning edit <spawning_point_name> radius <value> <white>- <green>Sets the radius around the center (pos1) where entities spawn"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp spawning edit <name> spawnAmount <value> <white>- <green>Sets how many entities spawn at once"));
+                                .deserialize("<gold>| <yellow>/mpgp spawning edit <spawning_point_name> spawnAmount <value> <white>- <green>Sets how many entities spawn at once"));
                 sender.sendMessage(MiniMessage.miniMessage()
-                                .deserialize("<gold>| <yellow>/mpgp spawning edit <name> radiusAmount <value> <white>- <green>Sets the maximum number of entities of the same type within the radius"));
+                                .deserialize("<gold>| <yellow>/mpgp spawning edit <spawning_point_name> radiusAmount <value> <white>- <green>Sets the maximum number of entities of the same type within the radius"));
+                sender.sendMessage(MiniMessage.miniMessage()
+                                .deserialize("<gold>| <yellow>/mpgp spawning edit <spawning_point_name> loot add <white>- <green>Adds the item in your main hand as loot"));
+                sender.sendMessage(MiniMessage.miniMessage()
+                                .deserialize("<gold>| <yellow>/mpgp spawning edit <spawning_point_name> loot add default <white>- <green>Adds the vanilla loot table"));
+                sender.sendMessage(MiniMessage.miniMessage()
+                                .deserialize("<gold>| <yellow>/mpgp spawning edit <spawning_point_name> loot list <white>- <green>Lists all loot of the spawning point's entity"));
+                sender.sendMessage(MiniMessage.miniMessage()
+                                .deserialize("<gold>| <yellow>/mpgp spawning edit <spawning_point_name> loot delete <number> <white>- <green>Removes the loot with the given number from the list"));
         }
 
         public static void help(CommandSender sender) {
@@ -339,5 +347,11 @@ public class MessageManager {
                                 .deserialize("<gold>| <yellow>/mpgp help region <white>- <green>Shows region commands"));
                 sender.sendMessage(MiniMessage.miniMessage()
                                 .deserialize("<gold>| <yellow>/mpgp help spawning <white>- <green>Shows spawning commands"));
+        }
+
+        public static void wrongSpawningCreateCmdUsage(CommandSender sender) {
+                sender.sendMessage(MiniMessage.miniMessage()
+                                .deserialize(MessageManager.prefix()
+                                                + "<red>Incorrect usage, please use <light_purple>/mpgp spawning create <spawning_point_name> <entity_type><red>."));
         }
 }

@@ -5,8 +5,10 @@ ConfigVersion: 2.1
 Quiet_mode: false
 
 # Debug_mode is used to enable the debug console output of the plugin. 
+# This contains information about the plugin's actions. (refill log, spawning log, the reason why it didn't spawn)
 Debug_mode: false
 
+# Archeology in default has vanilla loot tables, but you can add your own custom loot tables here.
 Archaeology:
 # ============================================================
 #  CUSTOM ITEM EXAMPLES

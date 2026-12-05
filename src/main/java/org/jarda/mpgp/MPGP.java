@@ -27,6 +27,7 @@ public class MPGP extends JavaPlugin {
     this.configManager = new ConfigManager(this);
     this.getCommand("mpgp").setExecutor(new AdminCommandManager());
     this.getCommand("mpgp").setTabCompleter(new AdminCommandManager());
+    getServer().getPluginManager().registerEvents(new org.jarda.mpgp.event.SpawningLootListener(), this);
     AutoRefill.timing();
   }
 
@@ -56,5 +57,10 @@ public class MPGP extends JavaPlugin {
 
   public ConfigManager getConfigManager() {
     return configManager;
+  }
+
+  @Override
+  public void onDisable() {
+    AutoRefill.stopTasks();
   }
 }
