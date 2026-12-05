@@ -23,6 +23,7 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.jarda.mpgp.config.ConfigManager;
 import org.jarda.mpgp.message.MessageManager;
 import org.jarda.mpgp.util.LootManager;
+import org.jarda.mpgp.util.LootTableUtil;
 
 public class ArchRegion {
 
@@ -61,6 +62,13 @@ public class ArchRegion {
             return;
         }
 
+        String lootTable = mpgpDATA.getString(basePath + "LootTable");
+        if (lootTable == null || !LootTableUtil.getTagsList().contains(lootTable)) {
+            ConfigManager.getPlugin().getLogger().warning("Region '" + regionName
+                    + "' uses unknown loot table tag '" + lootTable + "' - skipping refill.");
+            return;
+        }
+
         if (!running.add(regionName)) {
             if (ConfigManager.isDebugMode())
                 ConfigManager.getPlugin().getLogger().info(
@@ -75,7 +83,6 @@ public class ArchRegion {
                 Math.min(y1, y2), Math.max(y1, y2),
                 Math.min(z1, z2), Math.max(z1, z2));
         int refillPercent = mpgpDATA.getInt(basePath + "Refill%");
-        String lootTable = mpgpDATA.getString(basePath + "LootTable");
 
         List<int[]> chunks = new ArrayList<>();
         for (int cx = b.minX() >> 4; cx <= b.maxX() >> 4; cx++)
@@ -174,9 +181,5 @@ public class ArchRegion {
             brushable.setItem(item);
             brushable.update(false, false);
         }
-    }
-
-    public static void clearRunning() {
-        running.clear();
     }
 }

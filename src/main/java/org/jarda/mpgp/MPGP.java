@@ -28,7 +28,7 @@ public class MPGP extends JavaPlugin {
     this.getCommand("mpgp").setExecutor(new AdminCommandManager());
     this.getCommand("mpgp").setTabCompleter(new AdminCommandManager());
     getServer().getPluginManager().registerEvents(new org.jarda.mpgp.event.SpawningLootListener(), this);
-    AutoRefill.timing();
+    AutoRefill.timing(true);
   }
 
   private boolean checkConfigVersion() {

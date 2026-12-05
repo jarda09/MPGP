@@ -354,4 +354,10 @@ public class MessageManager {
                                 .deserialize(MessageManager.prefix()
                                                 + "<red>Incorrect usage, please use <light_purple>/mpgp spawning create <spawning_point_name> <entity_type><red>."));
         }
+
+        public static void noDots(CommandSender sender) {
+                sender.sendMessage(MiniMessage.miniMessage()
+                                .deserialize(MessageManager.prefix()
+                                                + "<red>Name cannot contain dots."));
+        }
 }

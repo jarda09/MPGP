@@ -50,6 +50,9 @@ public class DataConfig {
     // ==================== arch regions ====================
 
     public static void registrationRegions(CommandSender sender, String regionName) {
+        if (!validName(sender, regionName))
+            return;
+
         UUID uuid = uuidOf(sender);
         Location loc1 = RegionPositions.getPosition1(uuid);
         Location loc2 = RegionPositions.getPosition2(uuid);
@@ -128,6 +131,10 @@ public class DataConfig {
     // ==================== spawning ====================
 
     public static void registrationSpawning(CommandSender sender, String name, String entity) {
+        String spawningName = name.trim();
+        if (!validName(sender, spawningName))
+            return;
+
         Location loc1 = RegionPositions.getPosition1(uuidOf(sender));
         if (loc1 == null) {
             MessageManager.nullLoc1(sender);
@@ -138,7 +145,6 @@ public class DataConfig {
         if (entityType == null)
             return;
 
-        String spawningName = name.trim();
         int respawnTime = ConfigManager.getDefaultSpawnTime();
         int radius = ConfigManager.getDefaultSpawnRadius();
         int spawnAmount = ConfigManager.getDefaultSpawnAmount();
@@ -161,6 +167,7 @@ public class DataConfig {
             MessageManager.savedSpawning(sender, spawningName, entityType.name(),
                     respawnTime, radius, spawnAmount, radiusAmount);
             AutoRefill.timing();
+            SpawningLoot.clearCache();
         }
     }
 
@@ -293,5 +300,13 @@ public class DataConfig {
 
     public static String spawningPath(String name) {
         return SPAWNING + "." + name + ".";
+    }
+
+    private static boolean validName(CommandSender sender, String name) {
+        if (name.contains(".")) {
+            MessageManager.noDots(sender);
+            return false;
+        }
+        return true;
     }
 }

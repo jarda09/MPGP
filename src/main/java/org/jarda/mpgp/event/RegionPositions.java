@@ -15,12 +15,13 @@ public class RegionPositions {
     private static HashMap<UUID, Location> pos2 = new HashMap<>();
 
     public static void setPositions(CommandSender sender, String[] args, boolean isPos1) {
-        UUID uuid = sender instanceof Player ? ((Player) sender).getUniqueId() : UUID.fromString("00000000-0000-0000-0000-000000000000");
+        UUID uuid = sender instanceof Player ? ((Player) sender).getUniqueId()
+                : UUID.fromString("00000000-0000-0000-0000-000000000000");
         if (sender instanceof Player && args.length == 1) {
             Player player = (Player) sender;
-            int x = (int) player.getX();
-            int y = (int) player.getY();
-            int z = (int) player.getZ();
+            int x = player.getLocation().getBlockX();
+            int y = player.getLocation().getBlockY();
+            int z = player.getLocation().getBlockZ();
             World world = player.getWorld();
             String worldName = world.getName().toString();
             Location location = new Location(world, x, y, z);
@@ -57,9 +58,11 @@ public class RegionPositions {
             MessageManager.wrongUsage(sender);
         }
     }
+
     public static Location getPosition1(UUID uuid) {
         return pos1.get(uuid);
     }
+
     public static Location getPosition2(UUID uuid) {
         return pos2.get(uuid);
     }

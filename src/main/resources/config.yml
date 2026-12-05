@@ -1,4 +1,4 @@
-ConfigVersion: 2.1
+ConfigVersion: 2
 
 # Quiet_mode is used to disable console output about the plugin's actions,
 # such as information about archaeology region refills and spawning points.

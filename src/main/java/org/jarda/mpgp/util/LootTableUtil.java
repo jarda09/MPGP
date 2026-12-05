@@ -10,12 +10,8 @@ import org.jarda.mpgp.config.ConfigManager;
 public class LootTableUtil {
 
     public static List<String> getLootTableNames() {
-        List<String> lootTableNames = new ArrayList<>();
         ConfigurationSection archaeologySection = ConfigManager.getConfig().getConfigurationSection("Archaeology");
-        for (String key : archaeologySection.getKeys(false)) {
-            lootTableNames.add(key);
-        }
-        return lootTableNames;
+        return archaeologySection == null ? new ArrayList<>() : new ArrayList<>(archaeologySection.getKeys(false));
     }
 
     public static boolean lootTableExists(String lootTable) {
@@ -35,18 +31,14 @@ public class LootTableUtil {
         for (Map<?, ?> item : items) {
             Object material = item.get("material");
             if (material != null) {
-                lootTablesItemsNames.add((String) material.toString());
+                lootTablesItemsNames.add(material.toString());
             }
         }
         return lootTablesItemsNames;
     }
 
     public static List<String> getTagsList() {
-        List<String> tagsList = new ArrayList<>();
         ConfigurationSection tagsSection = ConfigManager.getConfig().getConfigurationSection("Tags");
-        for (String key : tagsSection.getKeys(false)) {
-            tagsList.add(key);
-        }
-        return tagsList;
+        return tagsSection == null ? new ArrayList<>() : new ArrayList<>(tagsSection.getKeys(false));
     }
 }
