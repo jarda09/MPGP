@@ -1,16 +1,16 @@
 package org.jarda.mpgp.event;
 
 import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Queue;
 import java.util.Set;
-import java.util.logging.Level;
-import org.bukkit.plugin.Plugin;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
-import org.jarda.mpgp.config.DataConfig;
-import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -20,10 +20,14 @@ import org.bukkit.block.BrushableBlock;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import org.jarda.mpgp.config.ConfigManager;
+import org.jarda.mpgp.config.DataConfig;
 import org.jarda.mpgp.message.MessageManager;
 import org.jarda.mpgp.util.LootManager;
 import org.jarda.mpgp.util.LootTableUtil;
+
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 
 public class ArchRegion {
 
@@ -31,6 +35,19 @@ public class ArchRegion {
     private static final Set<String> running = ConcurrentHashMap.newKeySet();
 
     private record Bounds(int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
+    }
+
+    private static final Queue<Runnable> queue = new ConcurrentLinkedQueue<>();
+    private static final AtomicBoolean busy = new AtomicBoolean(false);
+    private static final boolean FOLIA = isFolia();
+
+    private static boolean isFolia() {
+        try {
+            Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
     }
 
     public static void refillAsync(CommandSender sender, String regionName) {
@@ -85,16 +102,44 @@ public class ArchRegion {
             for (int cz = b.minZ() >> 4; cz <= b.maxZ() >> 4; cz++)
                 chunks.add(new int[] { cx, cz });
 
-        if (!ConfigManager.isQuietMode() || ConfigManager.isDebugMode()) {
-            MessageManager.refillRegionStart(sender, regionName);
-        }
-
-        processNextChunk(world, chunks.iterator(), b, refillPercent, lootTable, () -> {
-            running.remove(regionName);
+        Runnable start = () -> {
             if (!ConfigManager.isQuietMode() || ConfigManager.isDebugMode()) {
-                MessageManager.refillRegionEnd(sender, regionName);
+                MessageManager.refillRegionStart(sender, regionName);
             }
-        });
+
+            processNextChunk(world, chunks.iterator(), b, refillPercent, lootTable, () -> {
+                running.remove(regionName);
+                if (!ConfigManager.isQuietMode() || ConfigManager.isDebugMode()) {
+                    MessageManager.refillRegionEnd(sender, regionName);
+                }
+                if (!FOLIA) {
+                    busy.set(false);
+                    startNext();
+                }
+            });
+        };
+
+        if (FOLIA) {
+            start.run();
+        } else {
+            queue.add(start);
+            startNext();
+        }
+    }
+
+    private static void startNext() {
+        if (!busy.compareAndSet(false, true))
+            return;
+
+        Runnable next = queue.poll();
+        if (next == null) {
+            busy.set(false);
+            // something may have been added between poll() and set(false)
+            if (!queue.isEmpty())
+                startNext();
+            return;
+        }
+        next.run();
     }
 
     private static void processNextChunk(World world, Iterator<int[]> chunks, Bounds b,
@@ -123,6 +168,7 @@ public class ArchRegion {
                     }
 
                     long deadline = System.nanoTime() + TICK_BUDGET_NS;
+                    int counter = 0;
 
                     while (y <= b.maxY()) {
                         try {
@@ -141,7 +187,7 @@ public class ArchRegion {
                             }
                         }
 
-                        if (System.nanoTime() > deadline)
+                        if ((++counter & 63) == 0 && System.nanoTime() > deadline)
                             return;
                     }
 
