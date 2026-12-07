@@ -1,30 +1,38 @@
 package org.jarda.mpgp.event;
 
-import java.io.File;
 import java.util.Locale;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.persistence.PersistentDataType;
 import org.jarda.mpgp.config.ConfigManager;
 import org.jarda.mpgp.message.MessageManager;
+import org.jarda.mpgp.config.DataConfig;
 
 public class EntitySpawning {
 
     public static void spawningAsyc(CommandSender sender, String spawningName) {
-        Bukkit.getScheduler().runTaskAsynchronously(ConfigManager.getPlugin(), () -> {
-            File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-            if (!dataFile.exists())
+        Bukkit.getAsyncScheduler().runNow(ConfigManager.getPlugin(), t -> {
+            if (!DataConfig.getDataFile().exists())
                 return;
-            FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
+            FileConfiguration mpgpDATA = DataConfig.loadData();
 
-            Bukkit.getScheduler().runTask(ConfigManager.getPlugin(),
+            String basePath = "Spawning." + spawningName + ".";
+            World world = Bukkit.getWorld(mpgpDATA.getString(basePath + "World", ""));
+            if (!mpgpDATA.contains("Spawning." + spawningName) || world == null) {
+                spawning(sender, spawningName, mpgpDATA);
+                return;
+            }
+
+            Location center = new Location(world,
+                    mpgpDATA.getInt(basePath + "Center.x"), 0, mpgpDATA.getInt(basePath + "Center.z"));
+            Bukkit.getRegionScheduler().execute(ConfigManager.getPlugin(), center,
                     () -> spawning(sender, spawningName, mpgpDATA));
         });
     }
@@ -57,10 +65,12 @@ public class EntitySpawning {
         int spawnAmount = mpgpDATA.getInt(basePath + "SpawnAmount");
         int radiusAmount = mpgpDATA.getInt(basePath + "RadiusAmount");
 
-        if (!world.isChunkLoaded(center.getBlockX() >> 4, center.getBlockZ() >> 4)) {
+        int cx = center.getBlockX() >> 4, cz = center.getBlockZ() >> 4;
+        if (!world.isChunkLoaded(cx, cz)
+                || world.getChunkAt(cx, cz).getLoadLevel() != Chunk.LoadLevel.ENTITY_TICKING) {
             if (ConfigManager.isDebugMode())
                 ConfigManager.getPlugin().getLogger().info(
-                        "Spawning point '" + spawningName + "' is in an unloaded chunk - skipping.");
+                        "Spawning point '" + spawningName + "' is not entity-ticking (no player nearby) - skipping.");
             return;
         }
 

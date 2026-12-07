@@ -32,12 +32,12 @@ public class DataConfig {
         return new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
     }
 
-    public static FileConfiguration loadData() {
+    public static synchronized FileConfiguration loadData() {
         File file = getDataFile();
         return file.exists() ? YamlConfiguration.loadConfiguration(file) : new YamlConfiguration();
     }
 
-    public static boolean saveData(FileConfiguration data) {
+    public static synchronized boolean saveData(FileConfiguration data) {
         try {
             data.save(getDataFile());
             return true;
@@ -49,7 +49,7 @@ public class DataConfig {
 
     // ==================== arch regions ====================
 
-    public static void registrationRegions(CommandSender sender, String regionName) {
+    public static synchronized void registrationRegions(CommandSender sender, String regionName) {
         if (!validName(sender, regionName))
             return;
 
@@ -88,14 +88,14 @@ public class DataConfig {
         }
     }
 
-    public static void removeRegion(CommandSender sender, String regionName) {
+    public static synchronized void removeRegion(CommandSender sender, String regionName) {
         if (remove(sender, REGIONS, regionName)) {
             MessageManager.removedRegion(sender, regionName);
             AutoRefill.timing();
         }
     }
 
-    public static void setRefillTime(CommandSender sender, String regionName, String time) {
+    public static synchronized void setRefillTime(CommandSender sender, String regionName, String time) {
         Integer refillTime = parsePositive(sender, time);
         if (refillTime == null)
             return;
@@ -105,7 +105,7 @@ public class DataConfig {
         }
     }
 
-    public static void setRefillPercent(CommandSender sender, String regionName, String percent) {
+    public static synchronized void setRefillPercent(CommandSender sender, String regionName, String percent) {
         Integer refillPercent = parseInt(sender, percent);
         if (refillPercent == null)
             return;
@@ -114,7 +114,7 @@ public class DataConfig {
             MessageManager.setRegionRefillPercent(sender, regionName, refillPercent);
     }
 
-    public static void setLootTable(CommandSender sender, String regionName, String lootTable) {
+    public static synchronized void setLootTable(CommandSender sender, String regionName, String lootTable) {
         if (!LootTableUtil.getTagsList().contains(lootTable)) {
             MessageManager.wrongSetLootTable(sender, lootTable);
             return;
@@ -130,7 +130,7 @@ public class DataConfig {
 
     // ==================== spawning ====================
 
-    public static void registrationSpawning(CommandSender sender, String name, String entity) {
+    public static synchronized void registrationSpawning(CommandSender sender, String name, String entity) {
         String spawningName = name.trim();
         if (!validName(sender, spawningName))
             return;
@@ -171,7 +171,7 @@ public class DataConfig {
         }
     }
 
-    public static void spawnDelete(CommandSender sender, String spawnName) {
+    public static synchronized void spawnDelete(CommandSender sender, String spawnName) {
         if (remove(sender, SPAWNING, spawnName)) {
             MessageManager.spawningRemoved(sender, spawnName);
             SpawningLoot.clearCache();
@@ -179,7 +179,7 @@ public class DataConfig {
         }
     }
 
-    public static void setSpawningEntity(CommandSender sender, String spawnName, String entity) {
+    public static synchronized void setSpawningEntity(CommandSender sender, String spawnName, String entity) {
         EntityType entityType = parseEntity(sender, entity);
         if (entityType == null)
             return;
@@ -187,7 +187,7 @@ public class DataConfig {
             MessageManager.setSpawningEntity(sender, spawnName, entityType.name());
     }
 
-    public static void setSpawningRespawnTime(CommandSender sender, String spawnName, String time) {
+    public static synchronized void setSpawningRespawnTime(CommandSender sender, String spawnName, String time) {
         Integer respawnTime = parsePositive(sender, time);
         if (respawnTime == null)
             return;
@@ -197,19 +197,19 @@ public class DataConfig {
         }
     }
 
-    public static void setSpawningRadius(CommandSender sender, String spawnName, String rad) {
+    public static synchronized void setSpawningRadius(CommandSender sender, String spawnName, String rad) {
         Integer radius = parsePositive(sender, rad);
         if (radius != null && setValue(sender, SPAWNING, spawnName, "Radius", radius))
             MessageManager.setSpawningRadius(sender, spawnName, radius);
     }
 
-    public static void setSpawningSpawnAmount(CommandSender sender, String spawnName, String am) {
+    public static synchronized void setSpawningSpawnAmount(CommandSender sender, String spawnName, String am) {
         Integer amount = parsePositive(sender, am);
         if (amount != null && setValue(sender, SPAWNING, spawnName, "SpawnAmount", amount))
             MessageManager.setSpawningSpawnAmount(sender, spawnName, amount);
     }
 
-    public static void setSpawningRadiusAmount(CommandSender sender, String spawnName, String am) {
+    public static synchronized void setSpawningRadiusAmount(CommandSender sender, String spawnName, String am) {
         Integer amount = parsePositive(sender, am);
         if (amount != null && setValue(sender, SPAWNING, spawnName, "RadiusAmount", amount))
             MessageManager.setSpawningRadiusAmount(sender, spawnName, amount);
@@ -221,7 +221,8 @@ public class DataConfig {
 
     // ==================== Utils ====================
 
-    private static boolean setValue(CommandSender sender, String section, String name, String key, Object value) {
+    private static synchronized boolean setValue(CommandSender sender, String section, String name, String key,
+            Object value) {
         FileConfiguration data = loadData();
         if (!exists(sender, data, section, name))
             return false;
@@ -229,7 +230,7 @@ public class DataConfig {
         return saveData(data);
     }
 
-    private static boolean remove(CommandSender sender, String section, String name) {
+    private static synchronized boolean remove(CommandSender sender, String section, String name) {
         FileConfiguration data = loadData();
         if (!exists(sender, data, section, name))
             return false;
@@ -293,7 +294,7 @@ public class DataConfig {
         return s == null ? new ArrayList<>() : new ArrayList<>(s.getKeys(false));
     }
 
-    public static FileConfiguration loadSpawning(CommandSender sender, String name) {
+    public static synchronized FileConfiguration loadSpawning(CommandSender sender, String name) {
         FileConfiguration data = loadData();
         return exists(sender, data, SPAWNING, name) ? data : null;
     }

@@ -1,6 +1,7 @@
 package org.jarda.mpgp.event;
 
-import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
@@ -11,8 +12,8 @@ import org.bukkit.entity.Player;
 import org.jarda.mpgp.message.MessageManager;
 
 public class RegionPositions {
-    private static HashMap<UUID, Location> pos1 = new HashMap<>();
-    private static HashMap<UUID, Location> pos2 = new HashMap<>();
+    private static final Map<UUID, Location> pos1 = new ConcurrentHashMap<>();
+    private static final Map<UUID, Location> pos2 = new ConcurrentHashMap<>();
 
     public static void setPositions(CommandSender sender, String[] args, boolean isPos1) {
         UUID uuid = sender instanceof Player ? ((Player) sender).getUniqueId()

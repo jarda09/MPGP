@@ -2,6 +2,7 @@ name: MPGP
 main: org.jarda.mpgp.MPGP
 version: '${project.version}'
 api-version: '1.20'
+folia-supported: true
 authors: [jarda09]
 description: MultiPlayer GamePlay (resetable archaeology + respawning entities)
 commands:

@@ -2,7 +2,7 @@ package org.jarda.mpgp.event;
 
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
@@ -31,8 +31,8 @@ public class SpawningLoot {
     }
 
     private static final MiniMessage MM = MiniMessage.miniMessage();
-    private static final Map<String, List<LootEntry>> cache = new HashMap<>();
-    private static NamespacedKey spawningKey;
+    private static final Map<String, List<LootEntry>> cache = new ConcurrentHashMap<>();
+    private static volatile NamespacedKey spawningKey;
 
     public static NamespacedKey key() {
         if (spawningKey == null)
@@ -105,6 +105,12 @@ public class SpawningLoot {
             return;
         }
 
+        synchronized (DataConfig.class) {
+            deleteLocked(sender, name, number);
+        }
+    }
+
+    private static void deleteLocked(CommandSender sender, String name, int number) {
         FileConfiguration data = DataConfig.loadSpawning(sender, name);
         if (data == null)
             return;
@@ -134,22 +140,28 @@ public class SpawningLoot {
         if (cached != null)
             return cached;
 
-        List<LootEntry> loot = new ArrayList<>();
-        for (String s : readList(DataConfig.loadData(), DataConfig.spawningPath(name) + LOOT)) {
-            if (s.equalsIgnoreCase(DEFAULT)) {
-                loot.add(new LootEntry(null));
-                continue;
-            }
-            try {
-                loot.add(new LootEntry(ItemStack.deserializeBytes(Base64.getDecoder().decode(s))));
-            } catch (Exception e) {
-                ConfigManager.getPlugin().getLogger().log(Level.WARNING,
-                        "Invalid loot item in spawning point '" + name + "' - skipping.", e);
-            }
-        }
+        synchronized (DataConfig.class) {
+            cached = cache.get(name);
+            if (cached != null)
+                return cached;
 
-        cache.put(name, loot);
-        return loot;
+            List<LootEntry> loot = new ArrayList<>();
+            for (String s : readList(DataConfig.loadData(), DataConfig.spawningPath(name) + LOOT)) {
+                if (s.equalsIgnoreCase(DEFAULT)) {
+                    loot.add(new LootEntry(null));
+                    continue;
+                }
+                try {
+                    loot.add(new LootEntry(ItemStack.deserializeBytes(Base64.getDecoder().decode(s))));
+                } catch (Exception e) {
+                    ConfigManager.getPlugin().getLogger().log(Level.WARNING,
+                            "Invalid loot item in spawning point '" + name + "' - skipping.", e);
+                }
+            }
+
+            cache.put(name, loot);
+            return loot;
+        }
     }
 
     public static void clearCache() {
@@ -159,6 +171,12 @@ public class SpawningLoot {
     // ==================== utils ====================
 
     private static boolean addEntry(CommandSender sender, String name, String value) {
+        synchronized (DataConfig.class) {
+            return addEntryLocked(sender, name, value);
+        }
+    }
+
+    private static boolean addEntryLocked(CommandSender sender, String name, String value) {
         FileConfiguration data = DataConfig.loadSpawning(sender, name);
         if (data == null)
             return false;

@@ -13,8 +13,8 @@ import org.jarda.mpgp.util.LootTableUtil;
 public class ConfigManager {
     public static JavaPlugin plugin;
     public static LootTableUtil lootTableUtil;
-    public static boolean quietMode = false;
-    public static boolean debugMode = false;
+    public static volatile boolean quietMode = false;
+    public static volatile boolean debugMode = false;
 
     public ConfigManager(JavaPlugin plugin) {
         ConfigManager.plugin = plugin;

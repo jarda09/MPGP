@@ -1,14 +1,16 @@
 package org.jarda.mpgp.event;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Set;
 import java.util.logging.Level;
 import org.bukkit.plugin.Plugin;
+import java.util.function.Consumer;
+import org.jarda.mpgp.config.DataConfig;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -17,9 +19,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BrushableBlock;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.jarda.mpgp.config.ConfigManager;
 import org.jarda.mpgp.message.MessageManager;
 import org.jarda.mpgp.util.LootManager;
@@ -28,24 +28,20 @@ import org.jarda.mpgp.util.LootTableUtil;
 public class ArchRegion {
 
     private static final long TICK_BUDGET_NS = 2_000_000;
-    private static final Set<String> running = new HashSet<>();
+    private static final Set<String> running = ConcurrentHashMap.newKeySet();
 
     private record Bounds(int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
     }
 
     public static void refillAsync(CommandSender sender, String regionName) {
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                File dataFile = new File(ConfigManager.getPlugin().getDataFolder(), "mpgpDATA.yml");
-                if (!dataFile.exists())
-                    return;
+        Bukkit.getAsyncScheduler().runNow(ConfigManager.getPlugin(), t -> {
+            if (!DataConfig.getDataFile().exists())
+                return;
 
-                FileConfiguration mpgpDATA = YamlConfiguration.loadConfiguration(dataFile);
-                Bukkit.getScheduler().runTask(ConfigManager.getPlugin(),
-                        () -> refill(sender, regionName, mpgpDATA));
-            }
-        }.runTaskAsynchronously(ConfigManager.getPlugin());
+            FileConfiguration mpgpDATA = DataConfig.loadData();
+            Bukkit.getGlobalRegionScheduler().execute(ConfigManager.getPlugin(),
+                    () -> refill(sender, regionName, mpgpDATA));
+        });
     }
 
     public static void refill(CommandSender sender, String regionName, FileConfiguration mpgpDATA) {
@@ -112,16 +108,20 @@ public class ArchRegion {
         Plugin plugin = ConfigManager.getPlugin();
 
         world.getChunkAtAsync(c[0], c[1]).thenAccept(chunk -> {
-            chunk.addPluginChunkTicket(plugin);
-
             int fromX = Math.max(b.minX(), c[0] << 4), toX = Math.min(b.maxX(), (c[0] << 4) + 15);
             int fromZ = Math.max(b.minZ(), c[1] << 4), toZ = Math.min(b.maxZ(), (c[1] << 4) + 15);
 
-            new BukkitRunnable() {
+            Bukkit.getRegionScheduler().runAtFixedRate(plugin, world, c[0], c[1], new Consumer<ScheduledTask>() {
                 int x = fromX, y = b.minY(), z = fromZ;
+                boolean ticketAdded = false;
 
                 @Override
-                public void run() {
+                public void accept(ScheduledTask task) {
+                    if (!ticketAdded) {
+                        chunk.addPluginChunkTicket(plugin);
+                        ticketAdded = true;
+                    }
+
                     long deadline = System.nanoTime() + TICK_BUDGET_NS;
 
                     while (y <= b.maxY()) {
@@ -145,11 +145,11 @@ public class ArchRegion {
                             return;
                     }
 
-                    cancel();
+                    task.cancel();
                     chunk.removePluginChunkTicket(plugin);
                     processNextChunk(world, chunks, b, refillPercent, lootTable, onDone);
                 }
-            }.runTaskTimer(plugin, 0L, 1L);
+            }, 1L, 1L);
         }).exceptionally(ex -> {
             plugin.getLogger().log(Level.WARNING, "Failed to load chunk for refill", ex);
             processNextChunk(world, chunks, b, refillPercent, lootTable, onDone);

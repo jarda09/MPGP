@@ -2,16 +2,19 @@ package org.jarda.mpgp.event;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.scheduler.BukkitTask;
 import org.jarda.mpgp.config.ConfigManager;
 import org.jarda.mpgp.config.DataConfig;
 
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+
 public class AutoRefill {
-    private static final List<BukkitTask> tasks = new ArrayList<>();
+    private static final List<ScheduledTask> tasks = new ArrayList<>();
+    private static final AtomicInteger generation = new AtomicInteger();
     private static final long STAGGER_TICKS = 20;
 
     public static void timing() {
@@ -20,14 +23,18 @@ public class AutoRefill {
 
     public static void timing(boolean runNow) {
         stopTasks();
+        int gen = generation.get();
 
-        Bukkit.getScheduler().runTaskAsynchronously(ConfigManager.getPlugin(), () -> {
+        Bukkit.getAsyncScheduler().runNow(ConfigManager.getPlugin(), t -> {
             FileConfiguration mpgpDATA = DataConfig.loadData();
-            Bukkit.getScheduler().runTask(ConfigManager.getPlugin(), () -> schedule(mpgpDATA, runNow));
+            schedule(mpgpDATA, runNow, gen);
         });
     }
 
-    private static void schedule(FileConfiguration mpgpDATA, boolean runNow) {
+    private static synchronized void schedule(FileConfiguration mpgpDATA, boolean runNow, int gen) {
+        if (gen != generation.get())
+            return;
+
         long offset = STAGGER_TICKS;
 
         ConfigurationSection regions = mpgpDATA.getConfigurationSection("Regions");
@@ -38,8 +45,8 @@ public class AutoRefill {
                     continue;
 
                 long delay = runNow ? offset : period + offset;
-                tasks.add(Bukkit.getScheduler().runTaskTimer(ConfigManager.getPlugin(),
-                        () -> ArchRegion.refillAsync(Bukkit.getConsoleSender(), name),
+                tasks.add(Bukkit.getGlobalRegionScheduler().runAtFixedRate(ConfigManager.getPlugin(),
+                        t -> ArchRegion.refillAsync(Bukkit.getConsoleSender(), name),
                         delay, period));
                 offset += STAGGER_TICKS;
             }
@@ -53,8 +60,8 @@ public class AutoRefill {
                     continue;
 
                 long delay = runNow ? offset : period + offset;
-                tasks.add(Bukkit.getScheduler().runTaskTimer(ConfigManager.getPlugin(),
-                        () -> EntitySpawning.spawningAsyc(Bukkit.getConsoleSender(), name),
+                tasks.add(Bukkit.getGlobalRegionScheduler().runAtFixedRate(ConfigManager.getPlugin(),
+                        t -> EntitySpawning.spawningAsyc(Bukkit.getConsoleSender(), name),
                         delay, period));
                 offset += STAGGER_TICKS;
             }
@@ -70,8 +77,9 @@ public class AutoRefill {
         return minutes * 20L * 60L;
     }
 
-    public static void stopTasks() {
-        for (BukkitTask task : tasks) {
+    public static synchronized void stopTasks() {
+        generation.incrementAndGet();
+        for (ScheduledTask task : tasks) {
             task.cancel();
         }
         tasks.clear();
